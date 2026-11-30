@@ -43,6 +43,8 @@ export async function applyReportUpload(plan:Awaited<ReturnType<typeof prepareRe
       'collections',(SELECT COALESCE(jsonb_agg(r),'[]') FROM monthly_collection_reports r WHERE city_id=$2),
       'expenses',(SELECT COALESCE(jsonb_agg(r),'[]') FROM monthly_expense_reports r WHERE city_id=$2),
       'staff',(SELECT COALESCE(jsonb_agg(r),'[]') FROM monthly_staff_counts r WHERE city_id=$2))`,[batch,reportCityId]);
+    if(plan.rows.some(row=>row.kind==='collection')) await client.query("DELETE FROM monthly_collection_reports WHERE city_id=$1 AND source_value_state='demo'",[reportCityId]);
+    if(plan.rows.some(row=>row.kind==='expense')) await client.query("DELETE FROM monthly_expense_reports WHERE city_id=$1 AND source_value_state='demo'",[reportCityId]);
     const specifications: {kind:ExcelReport['kind'];table:string;extra:string[];business:string[]}[]=[
       {kind:'collection',table:'monthly_collection_reports',extra:['collection_channel','box_count','amount_pkr','target_pkr','source_value_state'],business:['city_id','report_month','collection_channel']},
       {kind:'expense',table:'monthly_expense_reports',extra:['expense_category','amount_pkr','source_value_state'],business:['city_id','report_month','expense_category']},

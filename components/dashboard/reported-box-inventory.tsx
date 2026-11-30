@@ -4,8 +4,9 @@ import {formatPKR} from '@/lib/dashboard-data';
 import AutoFilterForm from './auto-filter-form';
 import MetricGrid from './metric-grid';
 import RecordExplorer from './record-explorer';
+import { formatCompactNumber } from '@/lib/number-format';
 export default function ReportedBoxInventory({data,options,base,network}:{data:Awaited<ReturnType<typeof getInventoryReports>>['data'];options:Awaited<ReturnType<typeof getInventoryReports>>['options'];base:string;network:boolean}){
- const count=(channel:string)=>{const rows=data.latestBoxes.filter(row=>channel==='all'||row.channel===channel);return rows.some(row=>row.box_count!==null)?rows.reduce((sum,row)=>sum+Number(row.box_count??0),0).toLocaleString('en-PK'):'—';};
+ const count=(channel:string)=>{const rows=data.latestBoxes.filter(row=>channel==='all'||row.channel===channel);return rows.some(row=>row.box_count!==null)?formatCompactNumber(rows.reduce((sum,row)=>sum+Number(row.box_count??0),0)):'—';};
  const query=new URLSearchParams({year:data.year,city:data.cityId||'all',channel:data.channel});
  if(data.latestMonth)query.set('month',data.latestMonth);
  const field='h-10 rounded-xl border border-[#dce8dc] bg-white px-3 text-sm';

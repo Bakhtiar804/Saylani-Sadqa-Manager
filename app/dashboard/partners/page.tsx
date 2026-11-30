@@ -7,6 +7,7 @@ import { getDashboardRecords } from "@/lib/dashboard-data";
 import { countBy, sum } from "@/lib/analytics";
 import { formatPKR } from "@/lib/dashboard-data";
 import { connection } from "next/server";
+import { formatCompactNumber } from "@/lib/number-format";
 
 export default async function PartnersPage() {
   await connection();
@@ -21,10 +22,10 @@ export default async function PartnersPage() {
   return <>
     <PageHeading eyebrow="Partner network" title="Partners" description="Review partner relationships and their associated recorded collection activity."/>
     <MetricGrid items={[
-      { label: "Partner records", value: partners.length.toLocaleString("en-PK"), note: "All partnership statuses", icon: "handshake", tone: "blue" },
-      { label: "Active partners", value: partners.filter((partner) => partner.partnership_status === "Active").length.toLocaleString("en-PK"), note: "Marked active in source records", icon: "check", tone: "green" },
+      { label: "Partner records", value: formatCompactNumber(partners.length), note: "All partnership statuses", icon: "handshake", tone: "blue" },
+      { label: "Active partners", value: formatCompactNumber(partners.filter((partner) => partner.partnership_status === "Active").length), note: "Marked active in source records", icon: "check", tone: "green" },
       { label: "Partner collections", value: formatPKR(sum(verified.filter((record) => record.partner_id), "collection_amount_pkr")), note: "Partner-linked recorded collection value", icon: "cash", tone: "purple" },
-      { label: "Relationship stages", value: statusData.length.toLocaleString("en-PK"), note: "Distinct statuses in partner data", icon: "chart", tone: "orange" },
+      { label: "Relationship stages", value: formatCompactNumber(statusData.length), note: "Distinct statuses in partner data", icon: "chart", tone: "orange" },
     ]}/>
     <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2"><ChartPanel title="Recorded collections by partner" description="Only recorded collection records linked to a partner are included."><BreakdownBarChart data={collectionData} valueFormat="currency" horizontal height={300}/></ChartPanel><ChartPanel title="Partnership status" description="Partner count by current relationship stage."><div className="mx-auto max-w-[300px]"><StatusDonutChart data={statusData}/></div><ChartLegend data={statusData}/></ChartPanel></div>
     <RecordExplorer title="Partner directory" description="Search partners and compare contact, city, status, and linked recorded collections." records={records} columns={[{ key: "partner_id", label: "Partner ID" }, { key: "partner_name", label: "Partner" }, { key: "partner_type", label: "Type" }, { key: "city_id", label: "City" }, { key: "partnership_status", label: "Status" }, { key: "verified_collection_pkr", label: "Collected PKR" }]} statusKey="partnership_status" cityKey="city_id" cities={cities}/>

@@ -73,7 +73,7 @@ export async function getRiderDashboard(userId: string) {
       ) task_submission ON TRUE
       LEFT JOIN collections submitted_collection ON submitted_collection.collection_id=task_submission.collection_id
       WHERE task.rider_id = $1
-      ORDER BY task.task_date DESC, task.task_id
+      ORDER BY task.notification_created_at DESC NULLS LAST, task.task_date DESC, task.task_id DESC
     `, [profile.rider_id]),
     pool.query(`
       SELECT collection_id, collection_date, collection_time, box_id,

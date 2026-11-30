@@ -13,7 +13,7 @@ type PublicPartner = {
 };
 
 export const metadata = {
-  title: "Partner Leaderboard | Saylani Sadqa Manager",
+  title: "Partner Leaderboard | Saylani Donation Manager",
   description:
     "See partner rankings by verified demo collections and installed Sadqa Boxes.",
 };
@@ -136,7 +136,7 @@ export default async function PublicLeaderboardPage() {
               س
             </span>
             <span className="text-xs font-extrabold tracking-[.08em] text-[#192d21] sm:text-sm">
-              SAYLANI <span className="text-[#718073]">SADQA MANAGER</span>
+              SAYLANI <span className="text-[#718073]">DONATION MANAGER</span>
             </span>
           </Link>
           <Link

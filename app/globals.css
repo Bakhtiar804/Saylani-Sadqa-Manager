@@ -63,3 +63,20 @@
   right: 0;
   transform: translate(50%, -50%);
 }
+
+.network-map-fullscreen:fullscreen,
+.network-map-fullscreen:-webkit-full-screen,
+.network-map-fullscreen.maplibregl-pseudo-fullscreen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden;
+  background: #051c18;
+}
+
+.network-map-fullscreen:fullscreen .network-map-canvas,
+.network-map-fullscreen:-webkit-full-screen .network-map-canvas,
+.network-map-fullscreen.maplibregl-pseudo-fullscreen .network-map-canvas {
+  height: 100vh !important;
+  min-height: 100vh !important;
+}

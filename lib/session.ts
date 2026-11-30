@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const SESSION_DURATION_SECONDS = 60 * 60 * 8;
 export const SESSION_COOKIE_NAME = "saylani_admin_session";
 
-export const APP_ROLES = ["super_admin", "admin", "city_manager", "rider"] as const;
+export const APP_ROLES = ["super_admin", "admin", "city_manager", "inquiry_officer", "rider"] as const;
 export type AppRole = (typeof APP_ROLES)[number];
 
 export type UserSession = {

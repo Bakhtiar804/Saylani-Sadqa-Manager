@@ -6,6 +6,7 @@ export const dashboardModules:DashboardModule[] = [
  {href:'/dashboard/boxes',label:'Network Map',mobileLabel:'Network',icon:'box'},
  {href:'/dashboard/riders',label:'Riders',mobileLabel:'Riders',icon:'bike'},
  {href:'/dashboard/finance',label:'Operational Cost',mobileLabel:'Costs',icon:'cash'},
+ {href:'/dashboard/branch-finances',label:'Branch Costs & Profit',mobileLabel:'Branch Finance',icon:'cash'},
  {href:'/dashboard/leaderboard',label:'Leaderboard',mobileLabel:'Rankings',icon:'leaderboard'},
  {href:'/dashboard/analytics',label:'Analytics',mobileLabel:'Analytics',icon:'chart'},
 ];
@@ -20,6 +21,7 @@ export const adminDashboardModules:DashboardModule[] = [
  {href:'/dashboard/admin/import',label:'Excel Import',mobileLabel:'Import',icon:'chart'},
  {href:'/dashboard/admin/team',label:'Team Accounts',mobileLabel:'Team',icon:'users'},
  {href:'/dashboard/admin/branches',label:'Branches',mobileLabel:'Branches',icon:'box'},
+ {href:'/dashboard/admin/areas',label:'Area Management',mobileLabel:'Areas',icon:'location'},
 ];
 export const cityManagerDashboardModules:DashboardModule[] = [
  {href:'/dashboard/manager',label:'Overview',mobileLabel:'Overview',icon:'grid'},
@@ -37,4 +39,10 @@ export const riderDashboardModules:DashboardModule[] = [
  {href:'/dashboard/rider/profile',label:'My Profile',mobileLabel:'Profile',icon:'users'},
  {href:'/dashboard/rider/tasks',label:'My Tasks',mobileLabel:'Tasks',icon:'check'},
  {href:'/dashboard/rider/collections',label:'My Collections',mobileLabel:'Collections',icon:'wallet'},
+];
+export const inquiryOfficerDashboardModules:DashboardModule[] = [
+ {href:'/dashboard/inquiry',label:'Area Reports',mobileLabel:'Reports',icon:'location'},
+ {href:'/dashboard/inquiry/boxes',label:'Donation Boxes & Alerts',mobileLabel:'Boxes & Alerts',icon:'alert'},
+ {href:'/dashboard/inquiry/routes',label:'Route Planner',mobileLabel:'Routes',icon:'location'},
+ {href:'/dashboard/inquiry/team',label:'Team Accounts',mobileLabel:'Team',icon:'users'},
 ];

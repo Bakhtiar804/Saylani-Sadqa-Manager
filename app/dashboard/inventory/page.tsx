@@ -9,6 +9,7 @@ import {redirect} from 'next/navigation';
 import {getInventoryReports} from '@/lib/inventory-reports';
 import type {InventoryFilters} from '@/lib/inventory-reports';
 import ReportedBoxInventory from '@/components/dashboard/reported-box-inventory';
+import { formatCompactNumber } from '@/lib/number-format';
 import { countBy } from "@/lib/analytics";
 import { connection } from "next/server";
 
@@ -27,10 +28,10 @@ export default async function DonationBoxesPage({searchParams}:{searchParams:Pro
     <PageHeading eyebrow="Box management" title="Donation Boxes" description="Explore the registered box network, locations, custodians, partner links, and status changes."/>
     <ReportedBoxInventory {...reports} base="/dashboard" network/>
     <MetricGrid items={[
-      { label: "Registered boxes", value: donationBoxes.length.toLocaleString("en-PK"), note: "Individual boxes with IDs and locations", icon: "box", tone: "blue" },
-      { label: "Active boxes", value: active.toLocaleString("en-PK"), note: donationBoxes.length ? `${Math.round((active / donationBoxes.length) * 100)}% of registered inventory` : "No individual boxes registered", icon: "check", tone: "green" },
-      { label: "Need attention", value: needsAttention.toLocaleString("en-PK"), note: "Damaged or under review", icon: "shield", tone: "orange" },
-      { label: "Status changes", value: boxStatusHistory.length.toLocaleString("en-PK"), note: "Audit history records", icon: "clock", tone: "purple" },
+      { label: "Registered boxes", value: formatCompactNumber(donationBoxes.length), note: "Individual boxes with IDs and locations", icon: "box", tone: "blue" },
+      { label: "Active boxes", value: formatCompactNumber(active), note: donationBoxes.length ? `${Math.round((active / donationBoxes.length) * 100)}% of registered inventory` : "No individual boxes registered", icon: "check", tone: "green" },
+      { label: "Need attention", value: formatCompactNumber(needsAttention), note: "Damaged or under review", icon: "shield", tone: "orange" },
+      { label: "Status changes", value: formatCompactNumber(boxStatusHistory.length), note: "Audit history records", icon: "clock", tone: "purple" },
     ]}/>
     <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2"><ChartPanel title="Box status" description="Registered boxes grouped by current status."><div className="mx-auto max-w-[300px]"><StatusDonutChart data={statusData}/></div><ChartLegend data={statusData}/></ChartPanel><ChartPanel title="Inventory by city" description="Number of registered boxes in each city."><BreakdownBarChart data={cityData} height={300}/></ChartPanel></div>
     <div className="mb-6"><RecordExplorer title="Donation box register" description="Search by box ID, QR code, custodian, partner, location, or status." records={donationBoxes} columns={[{ key: "box_id", label: "Box ID" }, { key: "city_id", label: "City" }, { key: "area", label: "Area" }, { key: "location_type", label: "Location type" }, { key: "box_status", label: "Status" }, { key: "last_verified_date", label: "Last checked" }]} statusKey="box_status" dateKey="installation_date" cities={cities}/></div>

@@ -11,6 +11,7 @@ import BoxLocationControl from './box-location-control';
 import BoxDistrictControl from './box-district-control';
 import BoxStatusControl from "@/components/dashboard/box-status-control";
 import { recordDateWithinRange } from '@/lib/record-values';
+import { formatCompactNumber } from '@/lib/number-format';
 
 function prettyLabel(value: string): string {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -19,7 +20,7 @@ function prettyLabel(value: string): string {
 function displayValue(value: RecordValue, key: string, cityById: Map<string, string>): string {
   if (value === null || value === undefined || value === "") return "—";
   if (key === "city_id") return cityById.get(String(value)) || String(value);
-  if (key.endsWith("_pkr")) return `Rs ${Number(value).toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
+  if (key.endsWith("_pkr")) return `Rs ${formatCompactNumber(Number(value))}`;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return String(value);
 }
@@ -150,7 +151,7 @@ function RecordExplorerContent({ title, description, records, columns, statusKey
   }
 
   return <section className="overflow-hidden rounded-2xl border border-[#e3ebe0] bg-white shadow-[0_3px_14px_rgba(28,52,33,.035)]">
-    <div className="border-b border-[#e9efe7] p-5 sm:p-6"><div className="mb-5"><h2 className="text-lg font-bold text-[#203526]">{title}</h2><p className="mt-1 text-sm text-[#718073]">{description} <span className="font-semibold text-[#536455]">{resultCount.toLocaleString("en-PK")} records</span></p></div>
+    <div className="border-b border-[#e9efe7] p-5 sm:p-6"><div className="mb-5"><h2 className="text-lg font-bold text-[#203526]">{title}</h2><p className="mt-1 text-sm text-[#718073]">{description} <span className="font-semibold text-[#536455]">{formatCompactNumber(resultCount)} records</span></p></div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="grid gap-1.5 text-xs font-semibold text-[#536455] sm:col-span-2 xl:col-span-2">Search records<input value={query} onChange={(event) => resetPage(setQuery)(event.target.value)} placeholder="Search IDs, locations, names..." className="h-10 rounded-lg border border-[#dce8dc] px-3 text-sm font-normal text-[#203526] outline-none placeholder:text-[#9aa69a] focus:border-[#276431] focus:ring-2 focus:ring-[#61bb46]/25"/></label>
         {statusKey && <label className="grid gap-1.5 text-xs font-semibold text-[#536455]">Status<select value={status} onChange={(event) => resetPage(setStatus)(event.target.value)} className="h-10 rounded-lg border border-[#dce8dc] bg-white px-3 text-sm font-normal text-[#203526] outline-none focus:border-[#276431] focus:ring-2 focus:ring-[#61bb46]/25"><option value="all">All statuses</option>{statuses.map((item) => <option key={item}>{item}</option>)}</select></label>}
@@ -162,7 +163,7 @@ function RecordExplorerContent({ title, description, records, columns, statusKey
     <div className="overflow-x-auto" aria-busy={isLoading}><table className="w-full min-w-[800px] border-collapse text-left"><thead className="bg-[#f8faf7]"><tr>{columns.map((column) => <th key={column.key} className="px-4 py-3 text-xs font-bold uppercase tracking-[.06em] text-[#657568]"><button onClick={() => toggleSort(column.key)} className="inline-flex items-center gap-1.5 hover:text-[#276431] focus-visible:outline-2 focus-visible:outline-[#61bb46]">{column.label}<span aria-hidden="true">{sort.key === column.key ? sort.direction === "asc" ? "↑" : "↓" : "↕"}</span></button></th>)}<th className="px-4 py-3 text-xs font-bold uppercase tracking-[.06em] text-[#657568]">Details</th></tr></thead><tbody>{visible.map((record, index) => { const recordId = String(record[columns[0]?.key] ?? `${index}`); const isOpen = expanded === recordId; return <FragmentRow key={recordId} record={record} isOpen={isOpen} columns={columns} onToggle={() => setExpanded(isOpen ? "" : recordId)} cityById={cityById} allowCollectionReview={allowCollectionReview} allowBoxStatusChange={allowBoxStatusChange} onCollectionReviewed={(status) => { setRemoteRecords((current) => current.map((item) => item.collection_id === recordId ? { ...item, collection_status: status } : item)); router.refresh(); }}/>; })}</tbody></table>
       {visible.length === 0 && <div className="px-6 py-14 text-center"><p className="text-base font-semibold text-[#344639]">No matching records</p><p className="mt-1 text-sm text-[#718073]">Try clearing or adjusting your filters.</p></div>}
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9efe7] px-5 py-4 text-sm text-[#657568]"><span>Showing {resultCount ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, resultCount)} of {resultCount.toLocaleString("en-PK")}</span><div className="flex items-center gap-2"><button disabled={currentPage <= 1 || isLoading} onClick={() => setPage(currentPage - 1)} className="rounded-lg border border-[#dce8dc] px-3 py-2 font-semibold transition hover:bg-[#f4f8f2] disabled:cursor-not-allowed disabled:opacity-40">Previous</button><span className="min-w-16 text-center text-xs">Page {currentPage} / {pageCount}</span><button disabled={currentPage >= pageCount || isLoading} onClick={() => setPage(currentPage + 1)} className="rounded-lg border border-[#dce8dc] px-3 py-2 font-semibold transition hover:bg-[#f4f8f2] disabled:cursor-not-allowed disabled:opacity-40">Next</button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9efe7] px-5 py-4 text-sm text-[#657568]"><span>Showing {formatCompactNumber(resultCount ? (currentPage - 1) * pageSize + 1 : 0)}–{formatCompactNumber(Math.min(currentPage * pageSize, resultCount))} of {formatCompactNumber(resultCount)}</span><div className="flex items-center gap-2"><button disabled={currentPage <= 1 || isLoading} onClick={() => setPage(currentPage - 1)} className="rounded-lg border border-[#dce8dc] px-3 py-2 font-semibold transition hover:bg-[#f4f8f2] disabled:cursor-not-allowed disabled:opacity-40">Previous</button><span className="min-w-16 text-center text-xs">Page {currentPage} / {pageCount}</span><button disabled={currentPage >= pageCount || isLoading} onClick={() => setPage(currentPage + 1)} className="rounded-lg border border-[#dce8dc] px-3 py-2 font-semibold transition hover:bg-[#f4f8f2] disabled:cursor-not-allowed disabled:opacity-40">Next</button></div></div>
   </section>;
 }
 

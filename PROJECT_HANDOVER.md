@@ -1,4 +1,4 @@
-# Project Handover: Saylani Sadqa Manager
+# Project Handover: Saylani Donation Manager
 
 ## Update: 11 November 2026
 
@@ -17,7 +17,7 @@ Prepared 2026-11-09 from the checked-out repository, current Git state, local pr
 
 ## 1. Project overview and requirements
 
-Saylani Sadqa Manager is a web dashboard and public-facing site for fictional/demo management of donation boxes and related field operations. It is intended to track box locations and status, donations/collections, riders and tasks, partners, cash handover/deposits, inspections, security incidents, operating costs, and reports.
+Saylani Donation Manager is a web dashboard and public-facing site for fictional/demo management of donation boxes and related field operations. It is intended to track box locations and status, donations/collections, riders and tasks, partners, cash handover/deposits, inspections, security incidents, operating costs, and reports.
 
 Requirements gathered from the project history and code:
 

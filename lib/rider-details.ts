@@ -1,6 +1,5 @@
 import 'server-only';
 import { getDatabasePool } from './db';
-import { getActiveTeamBranch } from './city-branches';
 import type { UserSession } from './session';
 import type { DataRecord } from './dashboard-types';
 
@@ -18,28 +17,19 @@ export async function getRiderDetails(session:UserSession,requestedMonth?:string
   const currentMonth=currentReportingMonth(now);
   const month=requestedMonth && /^20\d{2}-(0[1-9]|1[0-2])$/.test(requestedMonth)?requestedMonth:currentMonth;
   const start=`${month}-01`;const end=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,10);
-  const branch=session.role==='city_manager'&&session.cityId?await getActiveTeamBranch(session.userId,session.cityId):null;
-  if(session.role==='city_manager'&&!branch)return {month,currentMonth,profiles:[],history:[],boxes:[],tasks:[]};
-
-  const personJoin = session.role === 'city_manager'
-    ? 'LEFT JOIN team_member_branch_assignments branch_assignment ON branch_assignment.team_id=person.team_id'
-    : '';
-  // Rider identity never falls back to city access; managers stay in their active branch.
+  const personJoin = '';
+  // Rider identity stays account scoped; Branch Admins can view their assigned city.
   const personScope = session.role === 'super_admin'
     ? 'TRUE'
     : session.role === 'rider'
       ? 'person.team_id=$1'
-      : session.role === 'city_manager'
-        ? 'person.city_id=$1 AND COALESCE(person.branch_id,branch_assignment.branch_id)=$2'
         : 'person.city_id=$1';
-  const personParams = session.role === 'city_manager'
-    ? [session.cityId,branch!.branchId]
-    : session.role === 'rider'
+  const personParams = session.role === 'rider'
       ? [session.userId]
       : session.role === 'super_admin'
         ? []
         : [session.cityId];
-  const boxScope=session.role==='super_admin'?'TRUE':session.role==='rider'?'EXISTS (SELECT 1 FROM riders owner WHERE owner.rider_id=box.assigned_rider_id AND owner.team_id=$1::text)':session.role==='city_manager'?'box.city_id=$1 AND box_assignment.branch_id=$2':'box.city_id=$1';
+  const boxScope=session.role==='super_admin'?'TRUE':session.role==='rider'?'EXISTS (SELECT 1 FROM riders owner WHERE owner.rider_id=box.assigned_rider_id AND owner.team_id=$1::text)':'box.city_id=$1';
   const pool=getDatabasePool();
   const [profiles,history,boxes,tasks]=await Promise.all([
     pool.query(`SELECT rider.rider_id,rider.team_id,person.full_name AS rider_name,person.email,person.phone,
@@ -55,13 +45,11 @@ export async function getRiderDetails(session:UserSession,requestedMonth?:string
       FROM collections collection JOIN riders rider USING(rider_id) JOIN team_members person ON person.team_id=rider.team_id
       LEFT JOIN team_members verifier ON verifier.team_id=collection.verified_by_team_id
       ${personJoin} JOIN donation_boxes box ON box.box_id=collection.box_id
-      LEFT JOIN branch_box_assignments box_assignment ON box_assignment.box_id=box.box_id
-      WHERE ${personScope} AND (${session.role==='city_manager'?'box.city_id=$1 AND box_assignment.branch_id=$2':session.role==='rider'||session.role==='super_admin'?'TRUE':'box.city_id=$1'})
+      WHERE ${personScope} AND (${session.role==='rider'||session.role==='super_admin'?'TRUE':'box.city_id=$1'})
         AND (${session.role==='rider'||session.role==='super_admin'?'TRUE':'collection.city_id=$1'}) AND collection.collection_status <> 'Voided' AND collection.collection_date >= $${personParams.length+1}::date AND collection.collection_date < $${personParams.length+2}::date
       ORDER BY collection.collection_date DESC,collection.collection_id`,[...personParams,start,end]),
     pool.query(`SELECT box.box_id,box.city_id,box.area,box.box_status,box.assigned_rider_id,city.city_name
       FROM donation_boxes box JOIN cities city USING(city_id)
-      LEFT JOIN branch_box_assignments box_assignment ON box_assignment.box_id=box.box_id
       WHERE ${boxScope} ORDER BY box.box_id`,personParams),
     pool.query(`SELECT task.task_id,task.rider_id,person.full_name AS rider_name,task.task_status,
       TO_CHAR(task.task_date,'YYYY-MM-DD') AS task_date,task.box_id,box.city_id,task.task_type,
@@ -83,8 +71,7 @@ export async function getRiderDetails(session:UserSession,requestedMonth?:string
         ) submission ORDER BY submission.submitted_at DESC NULLS LAST LIMIT 1
       ) task_submission ON TRUE
       LEFT JOIN collections submitted_collection ON submitted_collection.collection_id=task_submission.collection_id
-      LEFT JOIN branch_box_assignments box_assignment ON box_assignment.box_id=box.box_id
-      WHERE ${personScope} AND (${session.role==='city_manager'?'box.city_id=$1 AND box_assignment.branch_id=$2':session.role==='rider'||session.role==='super_admin'?'TRUE':'box.city_id=$1'})
+      WHERE ${personScope} AND (${session.role==='rider'||session.role==='super_admin'?'TRUE':'box.city_id=$1'})
       ORDER BY task.task_date DESC,task.task_id`,personParams),
   ]);
   return {month,currentMonth,profiles:profiles.rows as DataRecord[],history:history.rows as DataRecord[],boxes:boxes.rows as DataRecord[],tasks:tasks.rows as DataRecord[]};

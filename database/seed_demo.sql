@@ -7,7 +7,8 @@ VALUES
   (1, 'super_admin', 'Super Admin'),
   (2, 'admin', 'City Admin'),
   (3, 'city_manager', 'Branch Admin'),
-  (4, 'rider', 'Rider')
+  (4, 'rider', 'Rider'),
+  (5, 'inquiry_officer', 'Inquiry Officer')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO cities (city_id, city_name, province)

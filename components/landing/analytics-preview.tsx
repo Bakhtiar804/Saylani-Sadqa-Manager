@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { formatCompactNumber } from "@/lib/number-format";
 
 // Public illustration only; authenticated reports contain the actual workbook data.
 const collections = [
@@ -12,13 +13,13 @@ const collections = [
 
 const scale = 500000;
 const barCells = 40;
-const formatAmount = new Intl.NumberFormat("en-PK");
+const formatAmount = (value: number) => formatCompactNumber(value);
 const totalCollected = collections.reduce((total, city) => total + city.amount, 0);
 const totalBoxes = collections.reduce((total, city) => total + city.boxes, 0);
 const metrics = [
-  { label: "Total collected", value: `PKR ${formatAmount.format(totalCollected)}` },
-  { label: "Boxes with collections", value: formatAmount.format(totalBoxes) },
-  { label: "Average per contributing box", value: `PKR ${formatAmount.format(Math.round(totalCollected / totalBoxes))}` },
+  { label: "Total collected", value: `PKR ${formatAmount(totalCollected)}` },
+  { label: "Boxes with collections", value: formatAmount(totalBoxes) },
+  { label: "Average per contributing box", value: `PKR ${formatAmount(Math.round(totalCollected / totalBoxes))}` },
 ];
 
 export function AnalyticsPreview() {
@@ -50,7 +51,7 @@ export function AnalyticsPreview() {
               <li key={city}>
                 <div className="mb-2 flex flex-wrap justify-between gap-x-3 text-sm font-semibold">
                   <span>{city}</span>
-                  <span className="tabular-nums">PKR {formatAmount.format(amount)}</span>
+                  <span className="tabular-nums">PKR {formatAmount(amount)}</span>
                 </div>
                 <div aria-hidden="true" data-cell-bar={city} className="grid h-5 gap-[3px] sm:h-6 sm:gap-1" style={{ gridTemplateColumns: `repeat(${barCells}, minmax(0, 1fr))` }}>
                   {Array.from({length:barCells},(_,index)=>{

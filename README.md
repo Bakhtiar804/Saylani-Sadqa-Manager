@@ -1,4 +1,4 @@
-# Saylani Sadqa Manager
+# Saylani Donation Manager
 
 **Current data mode:** the main dashboards now use the supplied real monthly
 donation and expense workbook. Read [REAL_DATA.md](REAL_DATA.md) for its meaning,
@@ -54,6 +54,12 @@ npm --version
 
 The database check is at [http://localhost:3000/api/health/database](http://localhost:3000/api/health/database). It should return `{"status":"connected"}`.
 
+## Rider app integration
+
+The companion Rider app is in `../saylani-rider-app`. It runs its own Node API and frontend, and shares the manager's PostgreSQL data so rider accounts, assigned tasks, collections, workflow updates, and box-condition reports stay in one source of truth. Its local `.env.local` uses a dedicated restricted database login; keep that file private and do not replace it with the manager's database-owner URL. Start its API with `npm run api` and its Vite frontend with `npm run dev` from the Rider app folder. Rider collection and workflow changes are written to the shared database and appear in the manager app's operational records.
+
+For another environment, provision a restricted Rider database role on the same database used by this manager app, apply the Rider app's `ops/create-box-condition-table.sql` if the table is missing, and set the Rider service's `DATABASE_URL` to that role's connection URL. Set a unique `AUTH_SECRET` and the correct `WEB_ORIGINS` for that environment. Do not expose either database URL in browser code or commit `.env.local` files.
+
 ## Set up the database
 
 In Neon, create or choose a development branch, then copy its connection URL into `.env.local`. Check the selected project, branch, and database before running SQL.
@@ -62,6 +68,21 @@ For a new development database, use Neon’s SQL Editor and run these files in o
 
 1. `database/schema.sql`
 2. `database/seed_demo.sql`
+3. `database/migrate_monthly_reports.sql`
+4. `database/migrate_report_uploads.sql`
+5. `database/migrate_copilot.sql`
+
+The reporting and analytics pages require these migrations even when their
+tables have no imported records yet. To populate monthly reports, follow the
+authoritative workbook import steps in [REAL_DATA.md](REAL_DATA.md). The workbook
+is not included in the repository, so report totals remain empty until it is
+available and imported.
+
+For a local seeded development database, `npm run import:demo-reports` can fill
+the report views from verified sample collections and explicitly illustrative
+costs. The pages label these aggregates as demo data; they are not real financial
+reports. The command is restricted to the `sadqa_manager` development database
+and refuses to run if actual report rows already exist.
 
 Only if you are moving old accounts from an existing `app_admins` table, also run `database/migrate_app_admins.sql`.
 
@@ -78,7 +99,10 @@ The demo sign-in accounts and their local-only password are documented in [datab
 - **Super Admin** uses `/dashboard`. It can create City Admin, Branch Admin, and Rider accounts, and remove those roles.
 - **City Admin** uses `/dashboard/admin`. It can create or remove Branch Admin and Rider accounts in its assigned city.
 - **Branch Admin** uses `/dashboard/manager`. It can create or remove Rider accounts in its assigned city.
+- **Inquiry Officer** uses `/dashboard/inquiry`. It can view assigned area reports, create branches and Riders within assigned areas, and plan map-based Rider routes with ordered stops.
 - **Rider** uses `/dashboard/rider` and sees their own tasks and records.
+
+The Inquiry Officer route planner builds ordered stop assignments and Google Maps directions links. It does not embed a map or require a Google Maps API key. To keep links compatible with mobile browsers, routes are split into legs with up to five stops, and consecutive legs share an endpoint.
 
 Removing a team account takes two confirmations. It disables sign-in and keeps old collection and audit records. Super Admin accounts cannot be removed from Team Accounts. There is no dashboard option to create another Super Admin; an authorized owner must provision one through the database.
 

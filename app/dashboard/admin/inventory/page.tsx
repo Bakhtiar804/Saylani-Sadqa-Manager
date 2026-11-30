@@ -7,6 +7,7 @@ import { getAdminRecords } from "../admin-data";
 import {getInventoryReports} from '@/lib/inventory-reports';
 import type {InventoryFilters} from '@/lib/inventory-reports';
 import ReportedBoxInventory from '@/components/dashboard/reported-box-inventory';
+import { formatCompactNumber } from '@/lib/number-format';
 
 export default async function AdminBoxesPage({searchParams}:{searchParams:Promise<InventoryFilters>}) {
   await connection();
@@ -23,10 +24,10 @@ export default async function AdminBoxesPage({searchParams}:{searchParams:Promis
     <ReportedBoxInventory {...reports} base={base} network={false}/>
     {role === "admin" && <BoxRegistrationForm fixedCityId={cityId} cities={records.cities} partners={records.partners} users={records.users} riders={records.riders}/>}
     <MetricGrid items={[
-      { label: "Registered boxes", value: boxes.length.toLocaleString("en-PK"), note: "Assigned city", icon: "box", tone: "blue" },
-      { label: "Active boxes", value: active.toLocaleString("en-PK"), note: "Currently active", icon: "check", tone: "green" },
-      { label: "Need attention", value: attention.toLocaleString("en-PK"), note: "Damaged or under review", icon: "shield", tone: "orange" },
-      { label: "Status changes", value: records.boxStatusHistory.length.toLocaleString("en-PK"), note: "City audit history", icon: "clock", tone: "purple" },
+      { label: "Registered boxes", value: formatCompactNumber(boxes.length), note: "Assigned city", icon: "box", tone: "blue" },
+      { label: "Active boxes", value: formatCompactNumber(active), note: "Currently active", icon: "check", tone: "green" },
+      { label: "Need attention", value: formatCompactNumber(attention), note: "Damaged or under review", icon: "shield", tone: "orange" },
+      { label: "Status changes", value: formatCompactNumber(records.boxStatusHistory.length), note: "City audit history", icon: "clock", tone: "purple" },
     ]}/>
     <div className="mb-6">
       <RecordExplorer title="Donation box register" description="Search box IDs, QR codes, locations, and status." records={boxes} columns={[{ key: "box_id", label: "Box ID" }, { key: "city_id", label: "City" }, { key: "area", label: "Area" }, { key: "location_type", label: "Location type" }, { key: "box_status", label: "Status" }, { key: "last_verified_date", label: "Last checked" }]} statusKey="box_status" dateKey="installation_date" cities={records.cities} allowBoxStatusChange/>

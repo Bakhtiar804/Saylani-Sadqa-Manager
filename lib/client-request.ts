@@ -4,7 +4,6 @@ export async function fetchResponse(url: string, init: RequestInit = {}): Promis
     const timeout = AbortSignal.timeout(30000);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     const response = await fetch(url, { ...init, signal });
-    if(response.status>=500) throw new Error('The service is temporarily unavailable. Please try again.');
     if(!response.headers.get('content-type')?.includes('application/json')) throw new Error('The server returned an incomplete response. Please try again.');
     await response.clone().json().catch(()=>{throw new Error('The server returned an incomplete response. Please try again.');});
     return response;

@@ -6,6 +6,7 @@ import RecordExplorer from "@/components/dashboard/record-explorer";
 import { getDashboardRecords } from "@/lib/dashboard-data";
 import { countBy } from "@/lib/analytics";
 import { connection } from "next/server";
+import { formatCompactNumber } from "@/lib/number-format";
 
 export default async function OperationsPage() {
   await connection();
@@ -18,10 +19,10 @@ export default async function OperationsPage() {
   return <>
     <PageHeading eyebrow="Field assurance" title="Inspections & Incidents" description="Monitor box condition, inspection follow-ups, and security incidents across the demo network."/>
     <MetricGrid items={[
-      { label: "Inspection records", value: boxInspectionLog.length.toLocaleString("en-PK"), note: "Condition and access checks", icon: "box", tone: "blue" },
-      { label: "Follow-up required", value: followups.toLocaleString("en-PK"), note: "Inspection records marked Yes", icon: "clock", tone: "orange" },
-      { label: "Security incidents", value: securityIncidents.length.toLocaleString("en-PK"), note: `${openIncidents} open or under review`, icon: "shield", tone: "purple" },
-      { label: "High severity", value: highIncidents.toLocaleString("en-PK"), note: "All incidents in source data", icon: "alert", tone: "red" },
+      { label: "Inspection records", value: formatCompactNumber(boxInspectionLog.length), note: "Condition and access checks", icon: "box", tone: "blue" },
+      { label: "Follow-up required", value: formatCompactNumber(followups), note: "Inspection records marked Yes", icon: "clock", tone: "orange" },
+      { label: "Security incidents", value: formatCompactNumber(securityIncidents.length), note: `${openIncidents} open or under review`, icon: "shield", tone: "purple" },
+      { label: "High severity", value: formatCompactNumber(highIncidents), note: "All incidents in source data", icon: "alert", tone: "red" },
     ]}/>
     <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2"><ChartPanel title="Inspected box condition" description="Inspection records grouped by reported box condition."><BreakdownBarChart data={conditions} height={300}/></ChartPanel><ChartPanel title="Incident severity" description="Security incident count by severity."><div className="mx-auto max-w-[300px]"><StatusDonutChart data={severities}/></div><ChartLegend data={severities}/></ChartPanel></div>
     <div className="mb-6"><RecordExplorer title="Box inspection log" description="Search inspections and filter by follow-up status, city, or date." records={boxInspectionLog} columns={[{ key: "inspection_id", label: "Inspection ID" }, { key: "inspection_date", label: "Date" }, { key: "box_id", label: "Box ID" }, { key: "city_id", label: "City" }, { key: "box_condition", label: "Condition" }, { key: "follow_up_required", label: "Follow-up" }]} statusKey="follow_up_required" dateKey="inspection_date" cities={cities}/></div>

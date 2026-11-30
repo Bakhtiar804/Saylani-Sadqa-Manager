@@ -21,6 +21,9 @@ export function proxy(request: NextRequest) {
   if (user?.role === "rider" && !isWithinArea(request.nextUrl.pathname, "/dashboard/rider")) {
     return NextResponse.redirect(new URL("/dashboard/rider", request.url));
   }
+  if (user?.role === "inquiry_officer" && !isWithinArea(request.nextUrl.pathname, "/dashboard/inquiry")) {
+    return NextResponse.redirect(new URL("/dashboard/inquiry", request.url));
+  }
 
   return NextResponse.next();
 }

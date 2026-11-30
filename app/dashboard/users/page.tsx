@@ -6,6 +6,7 @@ import RecordExplorer from "@/components/dashboard/record-explorer";
 import { getDashboardRecords } from "@/lib/dashboard-data";
 import { countBy } from "@/lib/analytics";
 import { connection } from "next/server";
+import { formatCompactNumber } from "@/lib/number-format";
 
 export default async function UsersPage() {
   await connection();
@@ -16,10 +17,10 @@ export default async function UsersPage() {
   return <>
     <PageHeading eyebrow="Access administration" title="Users" description="Inspect demo accounts by role, assigned city, and account status."/>
     <MetricGrid items={[
-      { label: "User records", value: users.length.toLocaleString("en-PK"), note: "Passwords excluded from this interface", icon: "users", tone: "blue" },
-      { label: "Active accounts", value: users.filter((user) => user.account_status === "Active").length.toLocaleString("en-PK"), note: "Based on source account status", icon: "check", tone: "green" },
-      { label: "Administrative roles", value: users.filter((user) => ["Super Admin", "City Admin", "Branch Admin"].includes(String(user.role))).length.toLocaleString("en-PK"), note: "Super Admin, City Admin, Branch Admin", icon: "shield", tone: "purple" },
-      { label: "Cities represented", value: new Set(users.map((user) => user.city_id)).size.toLocaleString("en-PK"), note: "User accounts with a city assignment", icon: "location", tone: "orange" },
+      { label: "User records", value: formatCompactNumber(users.length), note: "Passwords excluded from this interface", icon: "users", tone: "blue" },
+      { label: "Active accounts", value: formatCompactNumber(users.filter((user) => user.account_status === "Active").length), note: "Based on source account status", icon: "check", tone: "green" },
+      { label: "Administrative roles", value: formatCompactNumber(users.filter((user) => ["Super Admin", "City Admin", "Branch Admin"].includes(String(user.role))).length), note: "Super Admin, City Admin, Branch Admin", icon: "shield", tone: "purple" },
+      { label: "Cities represented", value: formatCompactNumber(new Set(users.map((user) => user.city_id)).size), note: "User accounts with a city assignment", icon: "location", tone: "orange" },
     ]}/>
     <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-3"><ChartPanel title="Users by role" description="Account count across the assigned roles." className="xl:col-span-2"><BreakdownBarChart data={roleData} horizontal height={320}/></ChartPanel><ChartPanel title="Account status" description="Current status breakdown."><StatusDonutChart data={statusData} height={250}/><ChartLegend data={statusData}/></ChartPanel></div>
     <div className="mb-6"><ChartPanel title="Users by city" description="Where user accounts are assigned."><BreakdownBarChart data={cityData} height={260}/></ChartPanel></div>

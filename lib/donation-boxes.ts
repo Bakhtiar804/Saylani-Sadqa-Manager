@@ -31,10 +31,8 @@ export async function getDonationBoxPageData(cityId: string, branch: AssignedTea
       ORDER BY member.full_name`, params),
     pool.query(`SELECT rider.rider_id, member.full_name AS rider_name, member.city_id
       FROM riders rider JOIN team_members member USING (team_id)
-      LEFT JOIN team_member_branch_assignments assignment ON assignment.team_id = member.team_id
       WHERE member.city_id = $1 AND member.account_status = 'active' AND member.deleted_at IS NULL
-      ${branch ? "AND COALESCE(member.branch_id, assignment.branch_id) = $2" : ""}
-      ORDER BY member.full_name`, params),
+      ORDER BY member.full_name`, [cityId]),
   ]);
   return {
     boxes: boxes.rows as DataRecord[],

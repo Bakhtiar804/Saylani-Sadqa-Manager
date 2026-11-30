@@ -59,6 +59,8 @@ try {
         'expenses',(SELECT COALESCE(jsonb_agg(r),'[]') FROM monthly_expense_reports r),
         'staff',(SELECT COALESCE(jsonb_agg(r),'[]') FROM monthly_staff_counts r),
         'reportingCities',(SELECT COALESCE(jsonb_agg(r),'[]') FROM reporting_cities r))`, [batchId]);
+    await client.query("DELETE FROM monthly_collection_reports WHERE source_value_state='demo'");
+    await client.query("DELETE FROM monthly_expense_reports WHERE source_value_state='demo'");
 
     const dimensions = new Map(data.cities.map(city => [canonical(city.name), city]));
     const names = new Map(data.cities.map(city => [canonical(city.name), city.name]));

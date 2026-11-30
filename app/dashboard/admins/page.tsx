@@ -1,6 +1,6 @@
 import TeamAccountManagement from "@/components/dashboard/team-account-management";
 import PageHeading from "@/components/dashboard/page-heading";
-import { listTeamAccounts, isCurrentLoginSession } from "@/lib/admin-accounts";
+import { listActiveTeamAreas, listTeamAccounts, isCurrentLoginSession } from "@/lib/admin-accounts";
 import { getCityOptions } from "@/lib/dashboard-data";
 import { SESSION_COOKIE_NAME, verifyUserSession } from "@/lib/session";
 import { cookies } from "next/headers";
@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import DashboardSkeleton from "@/components/dashboard/dashboard-skeleton";
 
 export const metadata = {
-  title: "Team Accounts | Saylani Sadqa Manager",
+  title: "Team Accounts | Saylani Donation Manager",
   description: "Create and review role accounts.",
 };
 
@@ -25,8 +25,8 @@ async function AdminManagementContent() {
   if (!session || !await isCurrentLoginSession(session)) redirect("/sign-in");
   if (session.role !== "super_admin") redirect("/dashboard");
 
-  const [accounts, cities] = await Promise.all([
-    listTeamAccounts(session), getCityOptions(),
+  const [accounts, cities, areas] = await Promise.all([
+    listTeamAccounts(session), getCityOptions(), listActiveTeamAreas(),
   ]);
 
   return (
@@ -37,10 +37,10 @@ async function AdminManagementContent() {
         description="Create City Admin logins and manage team accounts across cities."
       />
       <div className="mb-6 rounded-xl border border-[#dce8dc] bg-[#f5faf2] px-4 py-3 text-sm leading-6 text-[#536455]">
-        Create City Admin accounts here. Edit or remove City Admin, Branch Admin
-        and Rider accounts from the team directory below.
+        Create City Admin accounts here. Edit or remove admin and field officer
+        accounts from the team directory below.
       </div>
-      <TeamAccountManagement actorRole="super_admin" initialAccounts={accounts} cities={cities} assignedCity={null} />
+      <TeamAccountManagement actorRole="super_admin" initialAccounts={accounts} cities={cities} areas={areas} assignedCity={null} />
     </>
   );
 }

@@ -16,6 +16,13 @@ export type CityBranch = {
 
 export type AssignedTeamBranch = { branchId: string; branchName: string; cityId: string };
 
+export class InquiryAreaBranchAccessError extends Error {
+  constructor() {
+    super("Choose an active area assigned to your Inquiry Officer account.");
+    this.name = "InquiryAreaBranchAccessError";
+  }
+}
+
 type BranchRow = {
   branch_id: string;
   city_id: string;
@@ -98,4 +105,52 @@ export async function createCityBranch(input: {
   const branch = result.rows[0];
   if (!branch) throw new Error("The branch could not be created.");
   return mapBranch(branch);
+}
+
+export async function createInquiryAreaBranch(input: {
+  cityId: string;
+  areaId: string;
+  name: string;
+  code: string | null;
+  address: string | null;
+  contactPhone: string | null;
+  status: "active" | "inactive";
+  createdByTeamId: string;
+}): Promise<CityBranch> {
+  const client = await getDatabasePool().connect();
+  try {
+    await client.query("BEGIN");
+    const area = await client.query(`
+      SELECT area.area_id FROM inquiry_area_assignments assignment
+      JOIN managed_areas area ON area.area_id = assignment.area_id AND area.city_id = assignment.city_id
+      WHERE assignment.team_id = $1 AND assignment.city_id = $2
+        AND area.area_id = $3 AND area.status = 'active'
+      FOR SHARE OF area
+    `, [input.createdByTeamId, input.cityId, input.areaId]);
+    if (!area.rowCount) throw new InquiryAreaBranchAccessError();
+
+    const result = await client.query<BranchRow>(`
+      INSERT INTO branches (
+        city_id, branch_name, branch_code, address, contact_phone, status, created_by_team_id
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING branch_id, city_id,
+        (SELECT city_name FROM cities WHERE city_id = $1) AS city_name,
+        branch_name, branch_code, address, contact_phone, status, created_at
+    `, [input.cityId, input.name, input.code, input.address, input.contactPhone, input.status, input.createdByTeamId]);
+    const branch = result.rows[0];
+    if (!branch) throw new Error("The branch could not be created.");
+
+    await client.query(`
+      INSERT INTO area_branch_assignments (area_id, city_id, branch_id, assigned_by_team_id)
+      VALUES ($1, $2, $3, $4)
+    `, [input.areaId, input.cityId, branch.branch_id, input.createdByTeamId]);
+    await client.query("COMMIT");
+    return mapBranch(branch);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }

@@ -14,8 +14,8 @@ import { SESSION_COOKIE_NAME, verifyUserSession } from "@/lib/session";
 type AdminDashboardProps = { searchParams: Promise<{ range?: string }> };
 
 export const metadata = {
-  title: "Admin Dashboard | Saylani Sadqa Manager",
-  description: "City operations overview for Saylani Sadqa Manager.",
+  title: "Admin Dashboard | Saylani Donation Manager",
+  description: "City operations overview for Saylani Donation Manager.",
 };
 
 const shortcuts = [

@@ -10,7 +10,7 @@ export type ReportView = 'overview' | 'collections' | 'expenses' | 'coverage' | 
 
 export async function getMonthlyReportOptions(scope: MonthlyReportScope) {
   const pool = getDatabasePool();
-  const [cities, years] = await Promise.all([
+  const [cities, years, channels] = await Promise.all([
     pool.query<{ city_id: string; city_name: string; province: string }>(`
       SELECT DISTINCT app.city_id,app.city_name,app.province
       FROM reporting_cities city JOIN cities app ON app.city_id=city.operational_city_id
@@ -20,8 +20,10 @@ export async function getMonthlyReportOptions(scope: MonthlyReportScope) {
     pool.query<{ year: string }>(`SELECT DISTINCT EXTRACT(YEAR FROM r.report_month)::int::text AS year
       FROM monthly_collection_reports r JOIN reporting_cities city USING(city_id)
       WHERE ($1::boolean OR city.operational_city_id=$2) ORDER BY year DESC`,[scope.network, scope.cityId]),
+    pool.query<{ channel: string }>(`SELECT DISTINCT collection_channel AS channel
+      FROM monthly_collection_reports ORDER BY channel`),
   ]);
-  return { cities: cities.rows, years: years.rows.map(row=>row.year) };
+  return { cities: cities.rows, years: years.rows.map(row=>row.year), channels: channels.rows.map(row=>row.channel) };
 }
 
 export async function getMonthlyReports(filters: MonthlyReportFilters, scope: MonthlyReportScope) {
@@ -29,7 +31,7 @@ export async function getMonthlyReports(filters: MonthlyReportFilters, scope: Mo
   cacheLife({ stale: 5, revalidate: 10, expire: 60 });
   cacheTag('dashboard-db-records');
   const year = filters.year && /^20\d{2}$/.test(filters.year) ? filters.year : 'all';
-  const channel = ['public','branch'].includes(filters.channel || '') ? filters.channel! : 'all';
+  const channel = ['public','branch','demo'].includes(filters.channel || '') ? filters.channel! : 'all';
   const cityId = scope.network ? filters.city || 'all' : scope.cityId;
   // A missing city on a restricted account never widens the query to the network.
   const params = [year, cityId, scope.network, channel];
@@ -77,6 +79,7 @@ export async function getMonthlyReports(filters: MonthlyReportFilters, scope: Mo
     return { month, label: month, collections: reportedSum(matching,'amount_pkr'),
       public: sum(matching.filter(row=>row.channel==='public'),'amount_pkr'),
       branch: sum(matching.filter(row=>row.channel==='branch'),'amount_pkr'),
+      demo: sum(matching.filter(row=>row.channel==='demo'),'amount_pkr'),
       expenses: reportedSum(expenseRows.filter(row=>row.month===month),'amount_pkr') };
   });
   const cityNames = [...new Set(collectionRows.map(row=>String(row.city_name)))];
@@ -86,7 +89,7 @@ export async function getMonthlyReports(filters: MonthlyReportFilters, scope: Mo
     latestMonth,latestBoxes,latestStaffMonth,latestStaff,monthly,byCity,categories,
     source: source.rows[0] ? {name:source.rows[0].source_file_name,importedAt:source.rows[0].imported_at.toISOString()} : null,
     totals: { collection: sum(collectionRows,'amount_pkr'),public:sum(collectionRows.filter(row=>row.channel==='public'),'amount_pkr'),
-      branch:sum(collectionRows.filter(row=>row.channel==='branch'),'amount_pkr'),expenses:sum(expenseRows,'amount_pkr'),
+      branch:sum(collectionRows.filter(row=>row.channel==='branch'),'amount_pkr'),demo:sum(collectionRows.filter(row=>row.channel==='demo'),'amount_pkr'),expenses:sum(expenseRows,'amount_pkr'),
       cities:cityNames.length,boxes:sum(latestBoxes,'box_count'),staff:sum(latestStaff,'staff_count'),
       missingAmounts:collectionRows.filter(row=>row.amount_pkr===null).length,
       missingExpenses:expenseRows.filter(row=>row.amount_pkr===null).length,

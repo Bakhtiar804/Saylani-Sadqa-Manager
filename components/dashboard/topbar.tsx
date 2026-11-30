@@ -7,13 +7,14 @@ const roleLabels: Record<string, string> = {
   super_admin: "Super Admin",
   admin: "City Admin",
   city_manager: "Branch Admin",
-  rider: "Rider",
+  inquiry_officer: "Inquiry Officer",
+  rider: "Field Officer",
 };
 
 export default function Topbar({ userRole }: { userRole: string }) {
   return (
     <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-[#e7ede5] bg-white/95 px-10 backdrop-blur-xl max-[1100px]:px-6 max-[600px]:h-[60px] max-[600px]:px-4">
-      <Link href="/dashboard" className="hidden items-center max-[600px]:flex" aria-label="Saylani Sadqa Manager overview">
+      <Link href="/dashboard" className="hidden items-center max-[600px]:flex" aria-label="Saylani Donation Manager overview">
         <Brand className="w-32 max-[380px]:w-28" />
       </Link>
       <div className="flex items-center gap-2.5 text-sm text-[#718073] max-[600px]:hidden">
@@ -30,7 +31,7 @@ export default function Topbar({ userRole }: { userRole: string }) {
           MONTHLY REPORTS
         </span>
         <span className="hidden text-xs text-[#718073] sm:inline max-[600px]:hidden">
-          Saylani Sadqa Manager
+          Saylani Donation Manager
         </span>
         <form action="/api/auth/logout" method="post">
           <button

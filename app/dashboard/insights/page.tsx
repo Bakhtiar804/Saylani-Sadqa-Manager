@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 export const metadata = {
-  title: "Saylani AI | Saylani Sadqa Manager",
+  title: "Saylani AI | Saylani Donation Manager",
   description: "Read-only analytics assistant for permitted Saylani records.",
 };
 

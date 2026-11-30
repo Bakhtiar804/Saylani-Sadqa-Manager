@@ -11,22 +11,23 @@ async function handlePATCH(request: Request, context: { params: Promise<{ boxId:
   if (!session) return Response.json({ error: 'Sign in to update box locations.' }, { status: 401 });
   const networkAccess = session.role === 'super_admin';
   if (!networkAccess && (!['admin', 'city_manager'].includes(session.role) || !session.cityId)) return Response.json({ error: 'Box location management access is required.' }, { status: 403 });
+  const branch = session.role === 'city_manager' ? await getActiveTeamBranch(session.userId, session.cityId!) : null;
+  if (session.role === 'city_manager' && !branch) return Response.json({ error: 'An active branch assignment is required to update box locations.' }, { status: 403 });
   if (!hasValidRequestOrigin(request)) return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body) || !('latitude' in body) || !('longitude' in body)) return Response.json({ error: 'Provide latitude and longitude, or clear both to remove the location.' }, { status: 400 });
   let coordinates;
   try { coordinates = parseBoxCoordinates(body as Record<string, unknown>); }
   catch (error) { return Response.json({ error: (error as Error).message }, { status: 400 }); }
-  const branch = session.role === 'city_manager' ? await getActiveTeamBranch(session.userId, session.cityId!) : null;
-  if (session.role === 'city_manager' && !branch) return Response.json({ error: 'An active branch assignment is required.' }, { status: 403 });
   const { boxId } = await context.params;
   const client = await getDatabasePool().connect();
   try {
     await client.query('BEGIN');
     const current = (await client.query(`SELECT box.latitude, box.longitude FROM donation_boxes box
-      WHERE box.box_id=$1 AND ($4::boolean OR box.city_id=$2) AND ($3::text IS NULL OR EXISTS (
-        SELECT 1 FROM branch_box_assignments assignment WHERE assignment.box_id=box.box_id
-        AND assignment.city_id=box.city_id AND assignment.branch_id=$3)) FOR UPDATE OF box`, [boxId, session.cityId, branch?.branchId ?? null, networkAccess])).rows[0];
+      WHERE box.box_id=$1 AND ($4::boolean OR (box.city_id=$2 AND ($3::text IS NULL OR EXISTS (
+        SELECT 1 FROM branch_box_assignments assignment
+        WHERE assignment.box_id=box.box_id AND assignment.city_id=box.city_id AND assignment.branch_id=$3
+      )))) FOR UPDATE OF box`, [boxId, session.cityId, branch?.branchId ?? null, networkAccess])).rows[0];
     if (!current) {
       await client.query('ROLLBACK');
       return Response.json({ error: 'This box is not available in your access scope.' }, { status: 404 });

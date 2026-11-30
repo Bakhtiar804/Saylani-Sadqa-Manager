@@ -26,7 +26,7 @@ const ranking=new JSDOM(renderToString(React.createElement(RankingBoard,{entries
 assert.deepEqual([...ranking.window.document.querySelector('[aria-label="Winners podium"]').querySelectorAll('b')].map(el=>el.textContent),['Lahore','Karachi','Multan']);
 assert.equal(ranking.window.document.querySelector('ol li > span').textContent,'01');
 assert.equal(ranking.window.document.querySelector('ol b').textContent,'Karachi');
-assert.ok(ranking.window.document.body.textContent.includes('1 entries have no reported amount.'));
+assert.ok(ranking.window.document.body.textContent.includes('1 entries have no amount to rank this period.'));
 ranking.window.close();
 assert.ok(!renderToString(React.createElement(RankingBoard,{entries:[]})).includes('NaN'));
 assert.ok(renderToString(React.createElement(RankingBoard,{entries:[entries[0]]})).includes('Champion'));
@@ -62,8 +62,8 @@ try {
  const reportedCity={id:'F',name:'Faisalabad',reportedBoxes:8878,registeredBoxes:0,month:'2026-09',reportingYear:'2026',reportedCollection:160965499,areas:[],reports:[{channel:'public',amount:150000000,boxes:8000,records:9},{channel:'branch',amount:10965499,boxes:878,records:9}]};
  await act(async()=>root.render(React.createElement(NetworkTree,{cities:[reportedCity]})));
  assert.ok(document.body.textContent.includes('Area names and individual box IDs not supplied'));assert.ok(!document.querySelector('[aria-label="Selected node details"]').textContent.includes('0 areas'));assert.ok(!document.querySelector('[aria-label="Selected node details"]').textContent.includes('0 registered boxes'));
- assert.equal(document.querySelectorAll('[data-tree-node="channel"]').length,2);assert.equal(document.querySelectorAll('[data-tree-node="summary"]').length,2);assert.equal(document.querySelectorAll('[data-tree-node="box"]').length,0);assert.ok(!document.body.textContent.includes('No registered area branches'));assert.ok(document.body.textContent.includes('160,965,499'));assert.ok(document.querySelector('[data-node-id="city"]').textContent.includes('8,878 reported boxes'));
- await act(async()=>document.querySelector('[data-node-id="channel:public"]').click());assert.ok(document.querySelector('[aria-label="Selected node details"]').textContent.includes('150,000,000'));assert.ok(document.querySelector('[aria-label="Selected node details"]').textContent.includes('Individual area names, box IDs'));
+ assert.equal(document.querySelectorAll('[data-tree-node="channel"]').length,2);assert.equal(document.querySelectorAll('[data-tree-node="summary"]').length,2);assert.equal(document.querySelectorAll('[data-tree-node="box"]').length,0);assert.ok(!document.body.textContent.includes('No registered area branches'));assert.ok(document.body.textContent.includes('PKR 161M'));assert.ok(document.querySelector('[data-node-id="city"]').textContent.includes('8.9K reported boxes'));
+ await act(async()=>document.querySelector('[data-node-id="channel:public"]').click());assert.ok(document.querySelector('[aria-label="Selected node details"]').textContent.includes('PKR 150M'));assert.ok(document.querySelector('[aria-label="Selected node details"]').textContent.includes('Individual area names, box IDs'));
  assert.deepEqual(errors,[]);console.log('PASS imported city money and channel/box-count branches render with zero registered boxes, without fabricated box IDs');
 
 }finally{if(root)await act(async()=>root.unmount());dom.window.close();}

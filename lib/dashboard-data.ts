@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDatabasePool } from "@/lib/db";
 import type { CityOption, DataRecord } from "@/lib/dashboard-types";
+import { formatCompactNumber } from "@/lib/number-format";
 
 export const DASHBOARD_DATA_CACHE_TAG = "dashboard-db-records";
 
@@ -45,7 +46,7 @@ type DashboardRecord = DataRecord & {
 };
 
 export function formatPKR(value: number | string | null | undefined): string {
-  return `Rs ${Math.round(Number(value) || 0).toLocaleString("en-PK")}`;
+  return `Rs ${formatCompactNumber(Math.round(Number(value) || 0))}`;
 }
 
 async function readRows(sql: string, parameters?: unknown[]): Promise<DashboardRecord[]> {

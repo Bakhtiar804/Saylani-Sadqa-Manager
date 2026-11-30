@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 export const metadata = {
-  title: "Team Accounts | Saylani Sadqa Manager",
+  title: "Team Accounts | Saylani Donation Manager",
   description: "Create and review role accounts.",
 };
 

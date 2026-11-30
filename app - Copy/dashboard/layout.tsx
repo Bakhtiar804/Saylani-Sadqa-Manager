@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { isActiveLoginAccount } from "@/lib/admin-accounts";
 
 export const metadata = {
-  title: "Dashboard | Saylani Sadqa Manager",
+  title: "Dashboard | Saylani Donation Manager",
   description: "Sadqa box collections and operations demo dashboard.",
 };
 

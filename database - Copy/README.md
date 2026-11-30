@@ -1,4 +1,4 @@
-# Sadqa Manager database guide
+# Donation Manager database guide
 
 This folder contains a readable PostgreSQL schema and local demo data. These
 scripts are for development only; do not load the demo credentials or seed into

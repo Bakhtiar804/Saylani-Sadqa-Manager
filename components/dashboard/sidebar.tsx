@@ -8,6 +8,7 @@ import {
   cityManagerDashboardModules,
   dashboardModules,
   riderDashboardModules,
+  inquiryOfficerDashboardModules,
 } from "./navigation";
 import Icon from "./icons";
 
@@ -15,7 +16,8 @@ const roleLabels: Record<string, string> = {
   super_admin: "Super Admin",
   admin: "City Admin",
   city_manager: "Branch Admin",
-  rider: "Rider",
+  inquiry_officer: "Inquiry Officer",
+  rider: "Field Officer",
 };
 
 export default function Sidebar({
@@ -35,6 +37,8 @@ export default function Sidebar({
         ? cityManagerDashboardModules
         : userRole === "rider"
           ? riderDashboardModules
+              : userRole === "inquiry_officer"
+                ? inquiryOfficerDashboardModules
           : dashboardModules;
   const initials = userName
     .split(/\s+/)
@@ -48,7 +52,7 @@ export default function Sidebar({
       <Link
         href="/dashboard"
         className="mb-8 flex h-[46px] shrink-0 items-center px-2.5 max-[900px]:justify-center max-[900px]:px-0 max-[600px]:hidden"
-        aria-label="Saylani Sadqa Manager overview"
+        aria-label="Saylani Donation Manager overview"
       >
         <span className="relative shrink-0 max-[900px]:hidden">
           <Brand className="w-[190px] object-contain object-left max-[1100px]:w-[165px]" />

@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { getDatabasePool } from "@/lib/db";
 import { getOperationsSession, hasValidRequestOrigin } from "@/lib/operations-auth";
-import { getActiveTeamBranch } from "@/lib/city-branches";
 
 import { parseBoxCoordinates } from '@/lib/box-coordinates';
 
@@ -27,8 +26,6 @@ async function handlePOST(request: Request) {
   catch (error) { return Response.json({ error: (error as Error).message }, { status: 400 }); }
   const qrCode = textField(body, "qrCode", 40).toUpperCase();
   const cityId = session.cityId!;
-  const branch = session.role === 'city_manager' ? await getActiveTeamBranch(session.userId, cityId) : null;
-  if (session.role === 'city_manager' && !branch) return Response.json({ error: "An active branch assignment is required." }, { status: 403 });
   const district = textField(body, "district", 100) || null;
   const area = textField(body, "area", 100);
   const locationType = textField(body, "locationType", 40);
@@ -70,9 +67,7 @@ async function handlePOST(request: Request) {
     }
     if (custodianUserId) {
       const custodian = await client.query(`SELECT 1 FROM team_members member
-        LEFT JOIN team_member_branch_assignments assignment ON assignment.team_id = member.team_id
-        WHERE member.team_id = $1 AND member.identity_type = 'field_staff' AND member.city_id = $2
-        AND ($3::text IS NULL OR COALESCE(member.branch_id, assignment.branch_id) = $3)`, [custodianUserId, cityId, branch?.branchId ?? null]);
+        WHERE member.team_id = $1 AND member.identity_type = 'field_staff' AND member.city_id = $2`, [custodianUserId, cityId]);
       if (custodian.rowCount !== 1) {
         await client.query("ROLLBACK");
         return Response.json({ error: "Choose a field custodian in the box's city." }, { status: 400 });
@@ -81,19 +76,11 @@ async function handlePOST(request: Request) {
     if (assignedRiderId) {
       const rider = await client.query(`SELECT 1 FROM riders
         JOIN team_members member USING (team_id)
-        LEFT JOIN team_member_branch_assignments assignment ON assignment.team_id = member.team_id
         WHERE riders.rider_id = $1 AND member.city_id = $2 AND member.account_status = 'active' AND member.deleted_at IS NULL
-        AND ($3::text IS NULL OR COALESCE(member.branch_id, assignment.branch_id) = $3)`, [assignedRiderId, cityId, branch?.branchId ?? null]);
+        `, [assignedRiderId, cityId]);
       if (rider.rowCount !== 1) {
         await client.query("ROLLBACK");
         return Response.json({ error: "Choose an active rider in the box's city." }, { status: 400 });
-      }
-    }
-    if (branch) {
-      const validBranch = await client.query("SELECT 1 FROM branches WHERE branch_id = $1 AND city_id = $2 AND status = 'active'", [branch.branchId, cityId]);
-      if (validBranch.rowCount !== 1) {
-        await client.query("ROLLBACK");
-        return Response.json({ error: "Your active branch assignment could not be verified." }, { status: 403 });
       }
     }
     await client.query(`
@@ -103,12 +90,6 @@ async function handlePOST(request: Request) {
         box_status, security_level, is_demo_record, district, latitude, longitude
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Active', $11, FALSE, $12, $13, $14)
     `, [boxId, qrCode, cityId, area, locationType, locationDescription, custodianUserId, partnerId, assignedRiderId, installationDate, securityLevel, district, coordinates.latitude, coordinates.longitude]);
-    if (branch) {
-      await client.query(`
-        INSERT INTO branch_box_assignments (box_id, city_id, branch_id, assigned_by_team_id)
-        VALUES ($1, $2, $3, $4)
-      `, [boxId, cityId, branch.branchId, session.userId]);
-    }
     await client.query(`
       INSERT INTO box_status_history (history_id, box_id, previous_status, new_status, changed_on, changed_by_team_id, reason)
       VALUES ($1, $2, 'Not Registered', 'Active', CURRENT_DATE, $3, 'Initial registration')

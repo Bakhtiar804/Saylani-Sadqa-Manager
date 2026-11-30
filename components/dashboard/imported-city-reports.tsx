@@ -1,6 +1,7 @@
 import { BreakdownBarChart } from "@/components/dashboard/charts";
 import ChartPanel from "@/components/dashboard/chart-panel";
 import { formatPKR, type ImportedCityReportSummary } from "@/lib/dashboard-data";
+import { formatCompactNumber } from "@/lib/number-format";
 
 export default function ImportedCityReports({
   cityName,
@@ -12,10 +13,10 @@ export default function ImportedCityReports({
   if (!reports.collections.records && !reports.expenses.records && !reports.staff.latestTotal) return null;
 
   const metrics = [
-    ["Collection report rows", reports.collections.records.toLocaleString("en-PK")],
+    ["Collection report rows", formatCompactNumber(reports.collections.records)],
     ["Reported collection amount", formatPKR(reports.collections.amount)],
     ["Reported expense amount", formatPKR(reports.expenses.amount)],
-    ["Latest reported staff", reports.staff.latestTotal.toLocaleString("en-PK")],
+    ["Latest reported staff", formatCompactNumber(reports.staff.latestTotal)],
   ];
 
   return <section className="mb-6 rounded-2xl border border-[#dce8dc] bg-[#f8fbf7] p-5 sm:p-6">

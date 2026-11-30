@@ -47,7 +47,7 @@ export default function Sidebar({
       <Link
         href="/dashboard"
         className="mb-8 flex items-center gap-2.5 px-2.5 max-[900px]:px-0 max-[600px]:hidden"
-        aria-label="Saylani Sadqa Manager overview"
+        aria-label="Saylani Donation Manager overview"
       >
         <span className="grid size-10 place-items-center rounded-xl bg-[#276431] font-serif text-2xl text-white">
           س
@@ -55,7 +55,7 @@ export default function Sidebar({
         <span className="flex flex-col text-[13px] font-extrabold tracking-[.08em] text-[#192d21]">
           SAYLANI
           <small className="mt-0.5 text-[9px] tracking-[.15em] text-[#718073]">
-            SADQA MANAGER
+            DONATION MANAGER
           </small>
         </span>
       </Link>

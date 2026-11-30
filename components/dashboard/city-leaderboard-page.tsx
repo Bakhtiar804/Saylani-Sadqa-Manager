@@ -9,11 +9,19 @@ import PageHeading from './page-heading';
 import RankingBoard from './ranking-board';
 import RankingFilters from './ranking-filters';
 import VictoryBar from './victory-bar';
+import CollectionCompetition from './collection-competition';
+import { getCollectionCompetition } from '@/lib/collection-competition';
 export default function CityLeaderboardPage(props:{searchParams:Promise<MonthlyReportFilters>}) {
  return <Suspense fallback={<div className="p-6 text-sm text-[#718073]">Loading leaderboard…</div>}><CityLeaderboardContent {...props}/></Suspense>;
 }
 async function CityLeaderboardContent({searchParams}:{searchParams:Promise<MonthlyReportFilters>}) {
  await connection();const session=await getOperationsSession();if(!session) redirect('/sign-in');if(session.role==='rider') redirect('/dashboard/rider');
+ if(session.role==='admin'||session.role==='city_manager') {
+  const managerTitle=session.role==='admin'?'City Admin':'City Manager';
+  if(!session.cityId) return <PageHeading eyebrow={`${managerTitle} leaderboard`} title="Branch & Area Competition" description="A city assignment is required to view competition rankings. Ask your Super Admin to assign your city."/>;
+  const competition=await getCollectionCompetition(session);
+  return <div className="space-y-5"><PageHeading eyebrow={`${managerTitle} · Assigned city performance`} title="Branch & Area Competition" description="Compare verified collection performance across active branches and areas in your assigned city."/><CollectionCompetition data={competition} role={session.role}/></div>;
+ }
  const scope={network:session.role==='super_admin',cityId:session.cityId};const options=await getMonthlyReportOptions(scope);const params=await searchParams;
  const cities=(await getCityOptions()).filter(city=>scope.network||city.city_id===session.cityId);
  const requestedCity=typeof params.city==='string'?params.city:'all';
@@ -23,7 +31,7 @@ async function CityLeaderboardContent({searchParams}:{searchParams:Promise<Month
  const districts=districtView?await getDistrictRankings(scope,cityId!,data.year):null;
  const entries=districts?.entries||data.byCity;
  const cityName=cities.find(city=>city.city_id===cityId)?.city_name||'Assigned city';
- const base=session.role==='admin'?'/dashboard/admin':session.role==='city_manager'?'/dashboard/manager':'/dashboard';
+ const base='/dashboard';
  return <><PageHeading eyebrow={districtView?cityName:'Collection performance'} title={districtView?'District Leaderboard':'City Leaderboard'} description={districtView?'District collections · Individual operational records':'City collections · Monthly source reports'}/>
  <RankingFilters path={`${base}/leaderboard`} cityId={cityId||'all'} cities={scope.network?cities:undefined} year={data.year} years={options.years}/>
  <VictoryBar leaders={entries} href={`${base}/collections?year=${data.year}`}/>

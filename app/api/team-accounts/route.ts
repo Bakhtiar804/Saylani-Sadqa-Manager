@@ -4,7 +4,6 @@ import { hashPassword } from "@/lib/auth";
 import { SESSION_COOKIE_NAME, verifyUserSession } from "@/lib/session";
 import { getDatabasePool } from "@/lib/db";
 import { hasValidRequestOrigin } from "@/lib/operations-auth";
-import { getActiveTeamBranch } from "@/lib/city-branches";
 import { cookies } from "next/headers";
 import { creatableRoles, deletableRoles, editableRoles } from '@/lib/permissions';
 
@@ -79,7 +78,7 @@ async function handlePOST(request: Request) {
     return Response.json({ error: "Enter the account details." }, { status: 400 });
   }
   const body = input as Record<string, unknown>;
-  const { name, email, phone, password, role, cityId: requestedCity, assignedZone, accountStatus, employmentStatus, branchId: requestedBranch } = body;
+  const { name, email, phone, password, role, officerType, cityId: requestedCity, accountStatus, employmentStatus } = body;
   if (typeof name !== "string" || typeof email !== "string" || typeof phone !== "string" || typeof password !== "string" || typeof role !== "string") {
     return Response.json({ error: "Enter the name, phone, email, password, and role." }, { status: 400 });
   }
@@ -111,29 +110,76 @@ async function handlePOST(request: Request) {
   if (typeof accountStatus !== "string" || !["active", "inactive", "suspended"].includes(accountStatus)) {
     return Response.json({ error: "Choose a valid account status." }, { status: 400 });
   }
-  let branchId: string | undefined;
-  let assignedBranch: string | undefined;
-  if (role === "city_manager") {
-    branchId = typeof requestedBranch === "string" ? requestedBranch.trim() : "";
-    if (!branchId || branchId.length > 40) return Response.json({ error: "Choose an active branch for this Branch Admin." }, { status: 400 });
-    const branchResult = await getDatabasePool().query<{ branch_name: string }>(
-      "SELECT branch_name FROM branches WHERE branch_id = $1 AND city_id = $2 AND status = 'active' LIMIT 1",
-      [branchId, cityId],
+  if ("branchIds" in body && (!Array.isArray(body.branchIds) || !body.branchIds.every(id => typeof id === "string"))) {
+    return Response.json({ error: "Choose valid branch assignments." }, { status: 400 });
+  }
+  const branchIds = Array.isArray(body.branchIds)
+    ? [...new Set(body.branchIds.map(id => String(id).trim()).filter(Boolean))]
+    : [];
+  const isFieldOfficer = role === "rider";
+  const isInquiryOfficer = role === "inquiry_officer";
+  const needsBranchAssignment = role === "city_manager";
+  if (!needsBranchAssignment && branchIds.length) return Response.json({ error: "Riders are assigned to a city and do not require a branch assignment." }, { status: 400 });
+  if (needsBranchAssignment && branchIds.length === 0) return Response.json({ error: "Choose at least one active branch." }, { status: 400 });
+  let assignedBranchNames: string[] = [];
+  if (branchIds.length) {
+    if (branchIds.some(id => id.length > 40)) return Response.json({ error: "Choose valid branch assignments." }, { status: 400 });
+    const branchResult = await getDatabasePool().query<{ branch_id: string; branch_name: string }>(
+      `SELECT branch.branch_id, branch.branch_name FROM branches branch
+       WHERE branch.branch_id = ANY($1::varchar[]) AND branch.city_id = $2 AND branch.status = 'active'
+         AND ($3::text IS NULL OR EXISTS (
+           SELECT 1 FROM inquiry_area_assignments assignment
+           JOIN managed_areas area ON area.area_id = assignment.area_id AND area.city_id = assignment.city_id
+           WHERE assignment.team_id = $3 AND assignment.city_id = $2 AND area.status = 'active'
+             AND (area.branch_id IS NULL OR area.branch_id = branch.branch_id OR EXISTS (
+               SELECT 1 FROM area_branch_assignments area_branch
+               WHERE area_branch.area_id = area.area_id AND area_branch.city_id = area.city_id
+                 AND area_branch.branch_id = branch.branch_id
+             ))
+         ))`,
+      [branchIds, cityId, session.role === "inquiry_officer" ? session.userId : null],
     );
-    assignedBranch = branchResult.rows[0]?.branch_name;
-    if (!assignedBranch) return Response.json({ error: "Choose an active branch in your assigned city." }, { status: 400 });
-    if (assignedBranch.length > 120) return Response.json({ error: "This branch name is too long to save in the account's assigned branch field." }, { status: 400 });
+    if (branchResult.rowCount !== branchIds.length) return Response.json({ error: "Choose active branches in your assigned city." }, { status: 400 });
+    assignedBranchNames = branchIds.map(id => branchResult.rows.find(branch => branch.branch_id === id)!.branch_name);
+    if (assignedBranchNames.some(name => name.length > 120)) return Response.json({ error: "A selected branch name is too long to save." }, { status: 400 });
   }
-  if (role === "rider" && session.role === "city_manager") {
-    const actorBranch = session.cityId ? await getActiveTeamBranch(session.userId, session.cityId) : null;
-    if (!actorBranch) return Response.json({ error: "Your Branch Admin account needs an active branch assignment." }, { status: 403 });
-    branchId = actorBranch.branchId;
-    assignedBranch = actorBranch.branchName;
-    if (assignedBranch.length > 120) return Response.json({ error: "Your branch name is too long to save in the Rider account's assigned branch field." }, { status: 400 });
+  if (isFieldOfficer && officerType !== "collection_officer" && officerType !== "installation_officer") {
+    return Response.json({ error: "Choose a valid Rider type." }, { status: 400 });
   }
-  const zone = typeof assignedZone === "string" ? assignedZone.trim() : "";
-  if (role === "rider" && (!zone || zone.length > 80 || !["Active", "Inactive"].includes(String(employmentStatus)))) {
-    return Response.json({ error: "Enter a rider zone and choose Active or Inactive employment status." }, { status: 400 });
+  const zone = "Citywide";
+  if (isFieldOfficer && !["Active", "Inactive"].includes(String(employmentStatus))) {
+    return Response.json({ error: "Choose Active or Inactive employment status for this Rider." }, { status: 400 });
+  }
+  if ("assignedAreaIds" in body && (!Array.isArray(body.assignedAreaIds) || !body.assignedAreaIds.every(id => typeof id === "string"))) {
+    return Response.json({ error: "Choose valid area assignments." }, { status: 400 });
+  }
+  const assignedAreaIds = Array.isArray(body.assignedAreaIds)
+    ? [...new Set(body.assignedAreaIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0).map(id => id.trim()))]
+    : [];
+  if ("assignedAreaSlugs" in body && (!Array.isArray(body.assignedAreaSlugs) || !body.assignedAreaSlugs.every(slug => typeof slug === "string"))) {
+    return Response.json({ error: "Choose valid directory area assignments." }, { status: 400 });
+  }
+  const assignedAreaSlugs = Array.isArray(body.assignedAreaSlugs)
+    ? [...new Set(body.assignedAreaSlugs.filter((slug): slug is string => typeof slug === "string" && slug.trim().length > 0).map(slug => slug.trim()))]
+    : [];
+  const allowsAreaAssignment = isInquiryOfficer;
+  if (!allowsAreaAssignment && (assignedAreaIds.length || assignedAreaSlugs.length)) return Response.json({ error: "Riders are assigned to a city and do not require area assignments." }, { status: 400 });
+  if (isInquiryOfficer && !assignedAreaIds.length && !assignedAreaSlugs.length) return Response.json({ error: "Assign at least one area to this Inquiry Officer." }, { status: 400 });
+  if (assignedAreaSlugs.length && (!isInquiryOfficer || session.role !== "admin")) return Response.json({ error: "Only a City Admin can activate directory areas for an Inquiry Officer." }, { status: 403 });
+  if (allowsAreaAssignment && assignedAreaIds.length) {
+    const areaCheck = await getDatabasePool().query<{ area_id: string }>(
+      `SELECT area_id FROM managed_areas WHERE city_id = $1 AND status = 'active'
+       AND area_id = ANY($2::text[])`,
+      [cityId, assignedAreaIds],
+    );
+    if (areaCheck.rowCount !== assignedAreaIds.length) return Response.json({ error: "Choose active areas within your assigned city." }, { status: 400 });
+  }
+  if (assignedAreaSlugs.length) {
+    const referenceCheck = await getDatabasePool().query<{ area_slug: string }>(
+      "SELECT area_slug FROM location_reference_areas WHERE city_id = $1 AND area_slug = ANY($2::text[])",
+      [cityId, assignedAreaSlugs],
+    );
+    if (referenceCheck.rowCount !== assignedAreaSlugs.length) return Response.json({ error: "Choose directory areas that belong to your assigned city." }, { status: 400 });
   }
 
   try {
@@ -146,10 +192,13 @@ async function handlePOST(request: Request) {
       role: role as TeamRole,
       cityId,
       accountStatus: accountStatus as "active" | "inactive" | "suspended",
-      assignedZone: role === "rider" ? zone : undefined,
-      employmentStatus: role === "rider" ? employmentStatus as "Active" | "Inactive" : undefined,
-      branchId,
-      assignedBranch,
+      assignedZone: isFieldOfficer ? zone : undefined,
+      employmentStatus: isFieldOfficer ? employmentStatus as "Active" | "Inactive" : undefined,
+      officerType: isFieldOfficer ? officerType as "collection_officer" | "installation_officer" : undefined,
+      assignedAreaIds: allowsAreaAssignment ? assignedAreaIds : undefined,
+      assignedAreaSlugs: isInquiryOfficer ? assignedAreaSlugs : undefined,
+      branchIds,
+      assignedBranchNames,
       assignedByTeamId: session.userId,
     });
     return Response.json({ account }, { status: 201, headers: { "Cache-Control": "no-store" } });
@@ -174,7 +223,7 @@ export const PATCH = withApiErrors(async(request:Request)=>{
   if(!userId||name.length<2||name.length>120||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||phone.length>32||!/^\+?[\d\s().-]{6,31}$/.test(phone)||phone.replace(/\D/g,'').length<7||phone.replace(/\D/g,'').length>15||!['active','inactive','suspended'].includes(accountStatus)) return Response.json({error:'Enter a valid name, email, phone (7–15 digits), and account status.'},{status:400});
   if(['role','cityId','password','passwordHash'].some(key=>key in body)) return Response.json({error:'Role, city and password cannot be changed through this form.'},{status:400});
   try {
-    const account=await updateTeamAccount({userId,name,email,phone,accountStatus:accountStatus as 'active'|'inactive'|'suspended',assignedZone:text('assignedZone'),employmentStatus:text('employmentStatus'),actor:session});
+    const account=await updateTeamAccount({userId,name,email,phone,accountStatus:accountStatus as 'active'|'inactive'|'suspended',assignedZone:'Citywide',employmentStatus:text('employmentStatus'),actor:session});
     return Response.json({account},{headers:{'Cache-Control':'no-store'}});
   }catch(error){
     if(error instanceof TeamAccountDeleteError) return Response.json({error:error.message},{status:error.status});

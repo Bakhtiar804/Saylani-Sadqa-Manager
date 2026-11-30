@@ -17,7 +17,7 @@ const client = {
 function load(path) {
   const source = fs.readFileSync(path, 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
+  const moduleRecord = { exports: {} };
   const imports = {
     '@/lib/api-errors': { withApiErrors: handler => handler },
     '@/lib/db': { getDatabasePool: () => ({ connect: async () => client }) },
@@ -25,14 +25,14 @@ function load(path) {
     'next/cache': { revalidateTag() {} },
     '@/lib/rider-workflow': loadWorkflow(),
   };
-  new Function('require', 'module', 'exports', code)(name => imports[name] ?? require(name), module, module.exports);
-  return module.exports;
+  new Function('require', 'module', 'exports', code)(name => imports[name] ?? require(name), moduleRecord, moduleRecord.exports);
+  return moduleRecord.exports;
 }
 function loadWorkflow() {
   const code = ts.transpileModule(fs.readFileSync('lib/rider-workflow.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const module = { exports: {} };
-  new Function('module', 'exports', code)(module, module.exports);
-  return module.exports;
+  const moduleRecord = { exports: {} };
+  new Function('module', 'exports', code)(moduleRecord, moduleRecord.exports);
+  return moduleRecord.exports;
 }
 const { PATCH } = load('app/api/dashboard/tasks/[taskId]/route.ts');
 const { POST } = load('app/api/dashboard/tasks/[taskId]/collection/route.ts');

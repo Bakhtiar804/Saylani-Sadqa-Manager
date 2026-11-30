@@ -102,14 +102,94 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 CREATE TABLE IF NOT EXISTS team_member_branch_assignments (
-  team_id VARCHAR(40) PRIMARY KEY REFERENCES team_members(team_id),
+  team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
   city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
   branch_id VARCHAR(16) NOT NULL,
   assigned_by_team_id VARCHAR(40) REFERENCES team_members(team_id),
   assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (team_id, branch_id),
   FOREIGN KEY (branch_id, city_id) REFERENCES branches(branch_id, city_id)
 );
 CREATE INDEX IF NOT EXISTS team_member_branch_assignments_branch_idx ON team_member_branch_assignments (branch_id, team_id);
+
+CREATE SEQUENCE IF NOT EXISTS managed_area_id_seq;
+CREATE TABLE IF NOT EXISTS managed_areas (
+  area_id VARCHAR(20) PRIMARY KEY DEFAULT ('AREA-' || TO_CHAR(nextval('managed_area_id_seq'), 'FM000')),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  branch_id VARCHAR(16),
+  area_name VARCHAR(120) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_by_team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (city_id, area_name),
+  UNIQUE (area_id, city_id),
+  FOREIGN KEY (branch_id, city_id) REFERENCES branches(branch_id, city_id)
+);
+CREATE TABLE IF NOT EXISTS location_reference_cities (
+  city_slug VARCHAR(80) PRIMARY KEY,
+  city_id VARCHAR(16) NOT NULL UNIQUE REFERENCES cities(city_id),
+  city_name VARCHAR(120) NOT NULL,
+  province_name VARCHAR(100) NOT NULL,
+  division_name VARCHAR(120),
+  district_name VARCHAR(120),
+  coordinates JSONB NOT NULL,
+  bounds JSONB NOT NULL,
+  postal_code_range JSONB,
+  source_name VARCHAR(80) NOT NULL,
+  source_version VARCHAR(40) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS location_reference_areas (
+  area_slug VARCHAR(180) PRIMARY KEY,
+  city_slug VARCHAR(80) NOT NULL REFERENCES location_reference_cities(city_slug) ON DELETE CASCADE,
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  area_name VARCHAR(160) NOT NULL,
+  urdu_name VARCHAR(160),
+  aliases JSONB NOT NULL DEFAULT '[]'::jsonb,
+  postal_code VARCHAR(16),
+  coordinates JSONB NOT NULL,
+  area_type VARCHAR(48) NOT NULL,
+  source_records JSONB NOT NULL DEFAULT '[]'::jsonb,
+  source_name VARCHAR(80) NOT NULL,
+  source_version VARCHAR(40) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE managed_areas ADD COLUMN IF NOT EXISTS reference_area_slug VARCHAR(180);
+DO $$ BEGIN
+  ALTER TABLE managed_areas ADD CONSTRAINT managed_areas_reference_area_fkey
+    FOREIGN KEY (reference_area_slug) REFERENCES location_reference_areas(area_slug);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS managed_areas_reference_unique
+  ON managed_areas(city_id, reference_area_slug) WHERE reference_area_slug IS NOT NULL;
+CREATE INDEX IF NOT EXISTS location_reference_areas_city_name_idx
+  ON location_reference_areas(city_id, area_name);
+CREATE INDEX IF NOT EXISTS location_reference_areas_slug_name_idx
+  ON location_reference_areas(city_slug, area_name, area_slug);
+CREATE TABLE IF NOT EXISTS area_branch_assignments (
+  area_id VARCHAR(20) NOT NULL,
+  city_id VARCHAR(16) NOT NULL,
+  branch_id VARCHAR(16) NOT NULL,
+  assigned_by_team_id VARCHAR(40) REFERENCES team_members(team_id),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (area_id, branch_id),
+  FOREIGN KEY (area_id, city_id) REFERENCES managed_areas(area_id, city_id),
+  FOREIGN KEY (branch_id, city_id) REFERENCES branches(branch_id, city_id)
+);
+CREATE INDEX IF NOT EXISTS area_branch_assignments_branch_idx ON area_branch_assignments(city_id, branch_id, area_id);
+CREATE TABLE IF NOT EXISTS inquiry_area_assignments (
+  team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  area_id VARCHAR(20) NOT NULL REFERENCES managed_areas(area_id),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  assigned_by_team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  permissions JSONB NOT NULL DEFAULT '{}'::jsonb,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (team_id, area_id),
+  FOREIGN KEY (area_id, city_id) REFERENCES managed_areas(area_id, city_id)
+);
+CREATE INDEX IF NOT EXISTS managed_areas_city_idx ON managed_areas(city_id, status);
+CREATE INDEX IF NOT EXISTS inquiry_area_assignments_city_idx ON inquiry_area_assignments(city_id, team_id);
 
 CREATE TABLE IF NOT EXISTS partners (
   partner_id VARCHAR(16) PRIMARY KEY,
@@ -128,8 +208,26 @@ CREATE TABLE IF NOT EXISTS riders (
   rider_id VARCHAR(16) PRIMARY KEY DEFAULT ('RID-' || TO_CHAR(nextval('rider_id_seq'), 'FM000000')),
   team_id VARCHAR(40) NOT NULL UNIQUE REFERENCES team_members(team_id),
   employment_status VARCHAR(24) NOT NULL,
-  assigned_zone VARCHAR(80) NOT NULL
+  assigned_zone VARCHAR(80) NOT NULL DEFAULT 'Citywide',
+  officer_type VARCHAR(24) NOT NULL DEFAULT 'collection_officer'
+    CHECK (officer_type IN ('collection_officer', 'installation_officer'))
 );
+ALTER TABLE riders ADD COLUMN IF NOT EXISTS officer_type VARCHAR(24) NOT NULL DEFAULT 'collection_officer';
+DO $$ BEGIN
+  ALTER TABLE riders ADD CONSTRAINT riders_officer_type_check
+    CHECK (officer_type IN ('collection_officer', 'installation_officer'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+CREATE TABLE IF NOT EXISTS rider_area_assignments (
+  rider_id VARCHAR(16) NOT NULL REFERENCES riders(rider_id) ON DELETE CASCADE,
+  area_id VARCHAR(20) NOT NULL REFERENCES managed_areas(area_id),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  assigned_by_team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (rider_id, area_id),
+  FOREIGN KEY (area_id, city_id) REFERENCES managed_areas(area_id, city_id)
+);
+CREATE INDEX IF NOT EXISTS rider_area_assignments_area_idx ON rider_area_assignments(city_id, area_id, rider_id);
 
 CREATE TABLE IF NOT EXISTS donation_boxes (
   box_id VARCHAR(16) PRIMARY KEY,
@@ -357,6 +455,24 @@ CREATE TABLE IF NOT EXISTS operational_costs (
 );
 CREATE INDEX IF NOT EXISTS operational_costs_city_month_idx ON operational_costs (city_id, month);
 
+CREATE SEQUENCE IF NOT EXISTS branch_operational_cost_id_seq;
+CREATE TABLE IF NOT EXISTS branch_operational_costs (
+  cost_record_id VARCHAR(24) PRIMARY KEY DEFAULT ('BCST-' || TO_CHAR(nextval('branch_operational_cost_id_seq'), 'FM000000')),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  branch_id VARCHAR(16) NOT NULL,
+  month CHAR(7) NOT NULL CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  cost_category VARCHAR(80) NOT NULL,
+  cost_amount_pkr NUMERIC(14, 2) NOT NULL CHECK (cost_amount_pkr > 0),
+  notes TEXT,
+  recorded_by_team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (branch_id, city_id) REFERENCES branches(branch_id, city_id)
+);
+CREATE INDEX IF NOT EXISTS branch_operational_costs_branch_month_idx
+  ON branch_operational_costs (branch_id, month);
+CREATE INDEX IF NOT EXISTS branch_operational_costs_city_month_idx
+  ON branch_operational_costs (city_id, month);
+
 CREATE TABLE IF NOT EXISTS activity_audit_log (
   audit_id CHAR(32) PRIMARY KEY,
   entity_type VARCHAR(40) NOT NULL,
@@ -455,5 +571,52 @@ END $$;
 DROP TRIGGER IF EXISTS rider_task_transition_guard ON rider_tasks;
 CREATE TRIGGER rider_task_transition_guard BEFORE UPDATE OF task_status,workflow_stage ON rider_tasks
 FOR EACH ROW EXECUTE FUNCTION guard_rider_task_transition();
+
+CREATE TABLE IF NOT EXISTS rider_routes (
+  route_id VARCHAR(20) PRIMARY KEY DEFAULT ('RTE-' || TO_CHAR(nextval('rider_task_id_seq'), 'FM000')),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  area_id VARCHAR(20) REFERENCES managed_areas(area_id),
+  branch_id VARCHAR(16),
+  rider_id VARCHAR(16) NOT NULL REFERENCES riders(rider_id),
+  route_date DATE NOT NULL,
+  route_notes TEXT,
+  box_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  planned_by_team_id VARCHAR(40) NOT NULL REFERENCES team_members(team_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE rider_routes ADD COLUMN IF NOT EXISTS branch_id VARCHAR(16);
+DO $$ BEGIN
+  ALTER TABLE rider_routes ADD CONSTRAINT rider_routes_branch_city_fkey
+    FOREIGN KEY (branch_id, city_id) REFERENCES branches(branch_id, city_id);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+ALTER TABLE rider_tasks ADD COLUMN IF NOT EXISTS route_id VARCHAR(20);
+ALTER TABLE rider_tasks ADD COLUMN IF NOT EXISTS route_stop_order SMALLINT;
+DO $$ BEGIN
+  ALTER TABLE rider_tasks ADD CONSTRAINT rider_tasks_route_id_fkey
+    FOREIGN KEY (route_id) REFERENCES rider_routes(route_id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE rider_tasks ADD CONSTRAINT rider_tasks_route_stop_order_check
+    CHECK (route_stop_order IS NULL OR route_stop_order > 0);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS rider_tasks_route_stop_order_unique
+  ON rider_tasks(route_id, route_stop_order) WHERE route_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS box_attention_flags (
+  flag_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  box_id VARCHAR(16) NOT NULL REFERENCES donation_boxes(box_id),
+  city_id VARCHAR(16) NOT NULL REFERENCES cities(city_id),
+  severity VARCHAR(16) NOT NULL CHECK (severity IN ('low', 'medium', 'high', 'critical')),
+  alert_type VARCHAR(80) NOT NULL,
+  alert_message TEXT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'acknowledged', 'resolved')),
+  flagged_by_team_id VARCHAR(40) REFERENCES team_members(team_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolved_at TIMESTAMPTZ,
+  resolved_by_team_id VARCHAR(40) REFERENCES team_members(team_id)
+);
+CREATE INDEX IF NOT EXISTS box_attention_flags_city_status_idx ON box_attention_flags(city_id, status);
 
 COMMIT;

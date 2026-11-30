@@ -15,9 +15,9 @@ const client = {
 };
 function load(path, imports = {}) {
   const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', code)(name => imports[name] ?? require(name), module, module.exports);
-  return module.exports;
+  const moduleRecord = { exports: {} };
+  new Function('require', 'module', 'exports', code)(name => imports[name] ?? require(name), moduleRecord, moduleRecord.exports);
+  return moduleRecord.exports;
 }
 const imports = {
   '@/lib/api-errors': { withApiErrors: fn => fn },
@@ -49,7 +49,7 @@ assert.equal(queries.at(-1).sql, 'ROLLBACK'); assert.ok(released);
 reset(); session = { role: 'super_admin', userId: 'fixture-super', cityId: null };
 assert.equal((await call(PATCH, { latitude: 24.86, longitude: 67.01 })).status, 200);
 assert.deepEqual(queries[1].params, ['fixture-box', null, null, true]);
-assert.ok(queries[1].sql.includes('($4::boolean OR box.city_id=$2)'));
+assert.ok(queries[1].sql.includes('($4::boolean OR (box.city_id=$2'));
 assert.equal(queries.at(-1).sql, 'COMMIT'); assert.ok(released);
 reset(); assert.equal((await call(PATCH, { latitude: 24.86, longitude: 67.01 })).status, 200);
 assert.deepEqual(queries.find(q => q.sql.startsWith('UPDATE donation_boxes')).params, ['fixture-box', 24.86, 67.01]);
