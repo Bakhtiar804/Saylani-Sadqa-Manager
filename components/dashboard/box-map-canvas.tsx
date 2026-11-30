@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Map as LibreMap, GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { FeatureCollection, Point } from 'geojson';
+import type { Feature, FeatureCollection, Geometry, Point } from 'geojson';
 import type { BoxPointProperties } from '@/lib/box-map';
 
 function normalizeRegion(value: string): string {
@@ -18,7 +18,15 @@ function normalizeRegion(value: string): string {
   return normalized;
 }
 
-function regionLabelPoint(feature: FeatureCollection['features'][number]): [number, number] {
+type RegionProperties = Record<string, unknown> & {
+  name?: string;
+  densityName?: string;
+  percentage?: number;
+  boxCount?: number;
+  densityLevel?: number;
+};
+
+function regionLabelPoint(feature: Feature<Geometry, RegionProperties>): [number, number] {
   const coordinates: number[][] = [];
   const collect = (value: unknown): void => {
     if (!Array.isArray(value)) return;
@@ -98,11 +106,11 @@ export default function BoxMapCanvas({ points, densities = [], bounds, selectedI
         map.addLayer({ id: 'pakistan-glow', type: 'line', source: 'pakistan-boundary', paint: { 'line-color': '#d8e5dd', 'line-width': 6, 'line-opacity': .2, 'line-blur': 4 } });
         map.addLayer({ id: 'pakistan-outline', type: 'line', source: 'pakistan-boundary', paint: { 'line-color': '#becdc2', 'line-width': 1.5, 'line-opacity': 1 } });
         void fetch('/maps/pakistan-regions.geojson').then(response => response.ok ? response.json() : Promise.reject(new Error('Regions unavailable')))
-          .then((regions: FeatureCollection) => {
+          .then((regions: FeatureCollection<Geometry, RegionProperties>) => {
             if (!map || cancelled) return;
             const densityByRegion = new Map(latest.current.densities.map(item => [normalizeRegion(item.name), item]));
             const maximumBoxes = Math.max(0, ...latest.current.densities.map(item => item.count));
-            const enriched = {
+            const enriched: FeatureCollection<Geometry, RegionProperties> = {
               type: 'FeatureCollection',
               features: regions.features.map(feature => {
                 const rawName = String(feature.properties?.name || '');
@@ -133,12 +141,12 @@ export default function BoxMapCanvas({ points, densities = [], bounds, selectedI
               source: 'pakistan-regions',
               paint: { 'line-color': '#ffffff', 'line-width': 1.2, 'line-opacity': .9 },
             });
-            const labels = {
+            const labels: FeatureCollection<Point, { name: string; percentage: number }> = {
               type: 'FeatureCollection',
               features: enriched.features.map(feature => ({
                 type: 'Feature',
                 properties: { name: String(feature.properties?.densityName || ''), percentage: Number(feature.properties?.percentage || 0) },
-                geometry: { type: 'Point', coordinates: regionLabelPoint(feature as never) },
+                geometry: { type: 'Point', coordinates: regionLabelPoint(feature) },
               })),
             };
             map.addSource('pakistan-region-labels', { type: 'geojson', data: labels });
@@ -194,10 +202,10 @@ export default function BoxMapCanvas({ points, densities = [], bounds, selectedI
     const map = instance.current;
     if (!map) return;
     void fetch('/maps/pakistan-regions.geojson').then(response => response.ok ? response.json() : Promise.reject(new Error('Regions unavailable')))
-      .then((regions: FeatureCollection) => {
+      .then((regions: FeatureCollection<Geometry, RegionProperties>) => {
         const densityByRegion = new Map(densities.map(item => [normalizeRegion(item.name), item]));
         const maximumBoxes = Math.max(0, ...densities.map(item => item.count));
-        const enriched = {
+        const enriched: FeatureCollection<Geometry, RegionProperties> = {
           type: 'FeatureCollection',
           features: regions.features.map(feature => {
             const rawName = String(feature.properties?.name || '');
@@ -206,12 +214,12 @@ export default function BoxMapCanvas({ points, densities = [], bounds, selectedI
           }),
         };
         (map.getSource('pakistan-regions') as GeoJSONSource | undefined)?.setData(enriched);
-        const labels = {
+        const labels: FeatureCollection<Point, { name: string; percentage: number }> = {
           type: 'FeatureCollection',
           features: enriched.features.map(feature => ({
             type: 'Feature',
             properties: { name: String(feature.properties?.densityName || feature.properties?.name || ''), percentage: Number(feature.properties?.percentage || 0) },
-            geometry: { type: 'Point', coordinates: regionLabelPoint(feature as never) },
+            geometry: { type: 'Point', coordinates: regionLabelPoint(feature) },
           })),
         };
         (map.getSource('pakistan-region-labels') as GeoJSONSource | undefined)?.setData(labels);
