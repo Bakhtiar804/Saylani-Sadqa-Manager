@@ -1,59 +1,51 @@
-# Dependencies and package-manager state
-/node_modules/
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# Local secrets and environment files; keep only safe templates tracked.
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
 
-# Local secrets and environment configuration. Keep only the safe template tracked.
-.env*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
+# Dependencies and package managers
+**/node_modules/
+**/.pnp
+**/.pnp.*
+**/.yarn/cache/
+**/.pnpm-store/
 
-# Next.js and other generated build output
-/.next/
-/out/
-/build/
-/dist/
-/.vercel/
-/.turbo/
+# Framework and generated build output
+**/.next/
+**/.expo/
+**/.vercel/
+**/.turbo/
+**/dist/
+**/build/
+**/out/
+**/android/.gradle/
+**/ios/Pods/
+**/*.tsbuildinfo
+**/next-env.d.ts
 
 # Test output
-/coverage/
-/playwright-report/
-/test-results/
-/blob-report/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/blob-report/
 
 # Logs and local database files/backups
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.sqlite
-*.sqlite3
-*.db
-*.dump
-*.backup
-*.sql.gz
+**/*.log
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/.pnpm-debug.log*
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.dump
+**/*.backup
+**/*.sql.gz
 
-# Operating-system and editor files
+# Operating system and editor files
 .DS_Store
 Thumbs.db
 *.swp
 *.swo
 *.orig
-
-# TypeScript and Next.js generated files
-*.tsbuildinfo
-next-env.d.ts
-
-node_modules/
-node_modules - Copy/
-

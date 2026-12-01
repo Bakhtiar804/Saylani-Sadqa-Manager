@@ -56,9 +56,18 @@ The database check is at [http://localhost:3000/api/health/database](http://loca
 
 ## Rider app integration
 
-The companion Rider app is in `../saylani-rider-app`. It runs its own Node API and frontend, and shares the manager's PostgreSQL data so rider accounts, assigned tasks, collections, workflow updates, and box-condition reports stay in one source of truth. Its local `.env.local` uses a dedicated restricted database login; keep that file private and do not replace it with the manager's database-owner URL. Start its API with `npm run api` and its Vite frontend with `npm run dev` from the Rider app folder. Rider collection and workflow changes are written to the shared database and appear in the manager app's operational records.
+This repository includes a Rider mobile app at `rider-mobile/mobile/` and a Manager backend copy at `backend/` with the native mobile authentication APIs. The root folder remains the main Manager web application. The Rider app calls the backend over HTTPS and does not connect directly to PostgreSQL.
 
-For another environment, provision a restricted Rider database role on the same database used by this manager app, apply the Rider app's `ops/create-box-condition-table.sql` if the table is missing, and set the Rider service's `DATABASE_URL` to that role's connection URL. Set a unique `AUTH_SECRET` and the correct `WEB_ORIGINS` for that environment. Do not expose either database URL in browser code or commit `.env.local` files.
+For local mobile development:
+
+1. Configure `backend/.env.local` from `backend/.env.example` with the development database URL and a unique `AUTH_SECRET`. Keep credentials out of mobile configuration and Git.
+2. Set `rider-mobile/mobile/.env` with `EXPO_PUBLIC_API_URL`, using the backend's LAN URL for Expo Go or its deployed HTTPS origin.
+3. Run `npm ci` in `backend/` and `rider-mobile/mobile/`.
+4. Start the backend from `backend/` with `npm run dev`; start the app from `rider-mobile/mobile/` with `npx expo start --go --lan`.
+
+The mobile login flow requires the additive migration `backend/database/migrate_mobile_sessions.sql`. It is not applied automatically. Apply it only to an approved development or staging database after verifying the target. Do not run the demo seed on production. Mobile login and Rider workflow acceptance still require a safe test account and target environment.
+
+For an Android preview APK, configure the EAS production environment with `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`, and `EXPO_PUBLIC_EAS_PROJECT_ID`, link the app to the owner's EAS project, then run `npx eas-cli build --platform android --profile preview` from `rider-mobile/mobile/`. A cloud build and EAS credentials are required. The app provides authenticated in-app task notifications; remote push delivery is not integrated.
 
 ## Set up the database
 

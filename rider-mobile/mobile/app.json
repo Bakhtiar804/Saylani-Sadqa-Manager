@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Saylani Rider",
+    "slug": "saylani-rider",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "org.saylani.rider",
+      "icon": "./assets/saylani-launcher.png",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/saylani-launcher.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "org.saylani.rider",
+      "supportsTablet": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/saylani-logo.png",
+          "imageWidth": 230,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F7F2"
+        }
+      ]
+    ],
+    "assetBundlePatterns": [
+      "assets/*"
+    ],
+    "extra": {
+      "apiUrl": "",
+      "privacyPolicyUrl": "",
+      "eas": {
+        "projectId": "652f8ac2-9a6b-40b1-bf0d-ad17cd6a9508"
+      }
+    }
+  }
+}
