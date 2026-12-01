@@ -1,5 +1,13 @@
 # Donation Manager database guide
 
+## Landing page illustration data
+
+Run `npm run migrate:landing-demo-data` for existing databases. It creates or
+refreshes six explicitly illustrative city metrics in
+`landing_demo_collection_metrics`. The landing-page chart reads only this
+demo-only table; these figures are not real donation records and are never
+included in collection reporting.
+
 ## Enforced Rider state transitions
 
 Existing databases run `npm run migrate:rider-workflow-guards` after the workflow

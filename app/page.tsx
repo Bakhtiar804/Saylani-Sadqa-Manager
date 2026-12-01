@@ -1,4 +1,5 @@
-import { AnalyticsPreview } from "@/components/landing/analytics-preview";
+import { Suspense } from "react";
+import { AnalyticsPreview, AnalyticsPreviewFallback } from "@/components/landing/analytics-preview";
 import { Features } from "@/components/landing/features";
 import { Footer } from "@/components/landing/footer";
 import { Hero } from "@/components/landing/hero";
@@ -15,7 +16,7 @@ export default function Home() {
         <StatsStrip />
         <Workflow />
         <Features />
-        <AnalyticsPreview />
+        <Suspense fallback={<AnalyticsPreviewFallback />}><AnalyticsPreview /></Suspense>
       </main>
       <Footer />
     </>
