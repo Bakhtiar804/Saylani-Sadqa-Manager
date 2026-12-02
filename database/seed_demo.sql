@@ -295,18 +295,35 @@ VALUES
   ('USR0250', 'Usman Akhtar', 'user0250@demo.sadqabox.test', '3006252285', 'C004', NULL, 'field_staff', 'active', NULL)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO partners (partner_id, partner_name, partner_type, city_id, contact_person, email, partnership_status, agreement_start, notes)
+INSERT INTO partners (partner_id, partner_name, partner_type, city_id, contact_person, email, partnership_status, agreement_start, notes, is_demo_record)
 VALUES
-  ('PAR001', 'Community Care Network', 'Corporate Prospect', 'C004', 'Sara Ahmed', 'partnership1@demo.sadqabox.test', 'Under Discussion', '2026-01-11', 'Fictional demo partner; not a real agreement.'),
-  ('PAR002', 'Hope Welfare Group', 'Community Organization', 'C002', 'Farhan Raza', 'partnership2@demo.sadqabox.test', 'Prospective', '2026-07-05', 'Fictional demo partner; not a real agreement.'),
-  ('PAR003', 'City Market Association', 'NGO', 'C004', 'Hassan Hussain', 'partnership3@demo.sadqabox.test', 'Under Discussion', '2026-07-25', 'Fictional demo partner; not a real agreement.'),
-  ('PAR004', 'Bright Future Foundation', 'NGO', 'C004', 'Sara Butt', 'partnership4@demo.sadqabox.test', 'Under Discussion', '2026-04-24', 'Fictional demo partner; not a real agreement.'),
-  ('PAR005', 'Unity Retail Partners', 'Community Organization', 'C002', 'Usman Siddiqui', 'partnership5@demo.sadqabox.test', 'Prospective', '2026-02-28', 'Fictional demo partner; not a real agreement.'),
-  ('PAR006', 'Green Crescent Society', 'Retail Association', 'C003', 'Maryam Butt', 'partnership6@demo.sadqabox.test', 'Prospective', '2026-03-17', 'Fictional demo partner; not a real agreement.'),
-  ('PAR007', 'Neighborhood Support Trust', 'Retail Association', 'C001', 'Bilal Sheikh', 'partnership7@demo.sadqabox.test', 'Active', '2026-03-30', 'Fictional demo partner; not a real agreement.'),
-  ('PAR008', 'Demo Fuel Network', 'Retail Association', 'C001', 'Hamza Shah', 'partnership8@demo.sadqabox.test', 'Prospective', '2026-09-10', 'Fictional demo partner; not a real agreement.'),
-  ('PAR009', 'Noor Community Network', 'Community Organization', 'C001', 'Noor Ahmed', 'partnership9@demo.sadqabox.test', 'Active', '2026-01-15', 'Fictional demo partner; linked leaderboard records are synthetic.')
+  ('PAR001', 'Community Care Network', 'Corporate Prospect', 'C004', 'Sara Ahmed', 'partnership1@demo.sadqabox.test', 'Under Discussion', '2026-01-11', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR002', 'Hope Welfare Group', 'Community Organization', 'C002', 'Farhan Raza', 'partnership2@demo.sadqabox.test', 'Prospective', '2026-07-05', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR003', 'City Market Association', 'NGO', 'C004', 'Hassan Hussain', 'partnership3@demo.sadqabox.test', 'Under Discussion', '2026-07-25', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR004', 'Bright Future Foundation', 'NGO', 'C004', 'Sara Butt', 'partnership4@demo.sadqabox.test', 'Under Discussion', '2026-04-24', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR005', 'Unity Retail Partners', 'Community Organization', 'C002', 'Usman Siddiqui', 'partnership5@demo.sadqabox.test', 'Prospective', '2026-02-28', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR006', 'Green Crescent Society', 'Retail Association', 'C003', 'Maryam Butt', 'partnership6@demo.sadqabox.test', 'Prospective', '2026-03-17', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR007', 'Neighborhood Support Trust', 'Retail Association', 'C001', 'Bilal Sheikh', 'partnership7@demo.sadqabox.test', 'Active', '2026-03-30', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR008', 'Demo Fuel Network', 'Retail Association', 'C001', 'Hamza Shah', 'partnership8@demo.sadqabox.test', 'Prospective', '2026-09-10', 'Fictional demo partner; not a real agreement.', TRUE),
+  ('PAR009', 'Noor Community Network', 'Community Organization', 'C001', 'Noor Ahmed', 'partnership9@demo.sadqabox.test', 'Active', '2026-01-15', 'Fictional demo partner; linked leaderboard records are synthetic.', TRUE)
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public_leaderboard_demo_metrics
+  (demo_id, partner_name, city_name, verified_funds_pkr, donation_box_count, reporting_period)
+VALUES
+  ('PUB-LB-001', 'Al Aman Welfare Foundation', 'Karachi', 425000, 42, 'Illustrative monthly sample'),
+  ('PUB-LB-002', 'Khidmat-e-Khalq Foundation', 'Faisalabad', 368500, 36, 'Illustrative monthly sample'),
+  ('PUB-LB-003', 'Community Care Network', 'Hyderabad', 312250, 31, 'Illustrative monthly sample'),
+  ('PUB-LB-004', 'Bright Future Foundation', 'Lahore', 286750, 28, 'Illustrative monthly sample'),
+  ('PUB-LB-005', 'Green Crescent Society', 'Islamabad', 241500, 24, 'Illustrative monthly sample'),
+  ('PUB-LB-006', 'Unity Retail Partners', 'Multan', 198000, 21, 'Illustrative monthly sample')
+ON CONFLICT (demo_id) DO UPDATE SET
+  partner_name = EXCLUDED.partner_name,
+  city_name = EXCLUDED.city_name,
+  verified_funds_pkr = EXCLUDED.verified_funds_pkr,
+  donation_box_count = EXCLUDED.donation_box_count,
+  reporting_period = EXCLUDED.reporting_period,
+  updated_at = CURRENT_TIMESTAMP;
 
 INSERT INTO riders (rider_id, team_id, employment_status, assigned_zone)
 VALUES

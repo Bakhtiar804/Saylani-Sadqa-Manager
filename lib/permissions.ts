@@ -1,9 +1,9 @@
 import type { AppRole } from './session';
 
-export const creatableRoles: Record<AppRole, readonly ('admin' | 'city_manager' | 'inquiry_officer' | 'rider' | 'collection_officer' | 'installation_officer')[]> = {
+export const creatableRoles: Record<AppRole, readonly ('admin' | 'city_manager' | 'inquiry_officer' | 'rider')[]> = {
   super_admin: ['admin'], admin: ['city_manager', 'inquiry_officer', 'rider'], city_manager: ['rider'], inquiry_officer: ['city_manager', 'rider'], rider: [],
 };
-export const deletableRoles: Record<AppRole, readonly ('admin' | 'city_manager' | 'inquiry_officer' | 'rider' | 'collection_officer' | 'installation_officer')[]> = {
+export const deletableRoles: Record<AppRole, readonly ('admin' | 'city_manager' | 'inquiry_officer' | 'rider')[]> = {
   super_admin: ['admin', 'city_manager', 'inquiry_officer', 'rider'], admin: ['city_manager', 'inquiry_officer', 'rider'], city_manager: ['rider'], inquiry_officer: [], rider: [],
 };
 export const editableRoles = deletableRoles;

@@ -1,4 +1,4 @@
-# Saylani Donation Manager
+# Donation Manager
 
 This app helps a team manage donation boxes, collections, riders, partners, cash handovers, inspections, and incidents. The included sample data is for development only. It is not live financial information.
 

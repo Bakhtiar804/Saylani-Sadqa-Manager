@@ -16,7 +16,7 @@ export function Footer() {
             <div className="inline-flex rounded-xl bg-card px-3 py-2">
               <Brand className="w-36" />
             </div>
-            <p className="mt-4 font-semibold">Donation Management System &amp; Analytics Platform</p>
+            <p className="mt-4 font-semibold">Donation Manager &amp; Analytics Platform</p>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-primary-foreground/75">
               Saylani&apos;s platform for organizing Sadqa boxes, coordinating collection teams, and reviewing donation activity.
             </p>
@@ -40,7 +40,7 @@ export function Footer() {
             </ul>
           </div>
         </div>
-        <p className="border-t border-primary-foreground/15 py-5 text-xs text-primary-foreground/75">Saylani Welfare · Sadqa Box Operations</p>
+        <p className="border-t border-primary-foreground/15 py-5 text-xs text-primary-foreground/75">Saylani Welfare · Donation Manager</p>
       </div>
     </footer>
   );

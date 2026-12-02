@@ -13,7 +13,7 @@ type PublicPartner = {
 };
 
 export const metadata = {
-  title: "Partner Leaderboard | Saylani Donation Manager",
+  title: "Partner Leaderboard | Donation Manager",
   description:
     "See partner rankings by verified demo collections and installed Sadqa Boxes.",
 };

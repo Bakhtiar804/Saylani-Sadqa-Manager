@@ -10,7 +10,7 @@ import MetricGrid from "@/components/dashboard/metric-grid";
 import PageHeading from "@/components/dashboard/page-heading";
 import RecordExplorer from "@/components/dashboard/record-explorer";
 
-export const metadata = { title: "Rider Dashboard | Saylani Donation Manager", description: "Personal task and collection overview." };
+export const metadata = { title: "Rider Dashboard | Donation Manager", description: "Personal task and collection overview." };
 
 export default async function RiderDashboardPage() {
   await connection();

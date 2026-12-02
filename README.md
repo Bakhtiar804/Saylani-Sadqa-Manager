@@ -1,9 +1,10 @@
-# Saylani Donation Manager
+# Donation Manager
 
-**Current data mode:** the main dashboards now use the supplied real monthly
-donation and expense workbook. Read [REAL_DATA.md](REAL_DATA.md) for its meaning,
-source reconciliation, safe import commands, city scoping and operational routes.
-Older demo setup and historical limits below do not describe the current reporting views.
+**Current data mode:** monthly reports use imported source workbooks for their
+reported history and verified, non-demo Rider collections for the current
+month's Branch total. The live month starts at zero on the 1st and updates after
+verification. Read [REAL_DATA.md](REAL_DATA.md) for reconciliation, import rules,
+city scoping and operational reporting details.
 
 This app helps a team manage donation boxes, collections, riders, partners, cash handovers, inspections, and incidents. The included sample data is for development only. It is not live financial information.
 

@@ -15,8 +15,7 @@ try {
       to_regclass('public.managed_areas') IS NOT NULL AS managed_areas,
       to_regclass('public.inquiry_area_assignments') IS NOT NULL AS inquiry_assignments,
       to_regclass('public.rider_area_assignments') IS NOT NULL AS rider_area_assignments,
-      EXISTS (SELECT 1 FROM roles WHERE role_key = 'inquiry_officer') AS inquiry_role,
-      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'riders' AND column_name = 'officer_type') AS rider_officer_type
+      EXISTS (SELECT 1 FROM roles WHERE role_key = 'inquiry_officer') AS inquiry_role
   `);
   if (Object.values(rows[0]).some(value => value !== true)) throw new Error('Migration verification failed.');
   console.log('Managed area and officer assignment migration applied and verified.');

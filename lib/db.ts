@@ -82,7 +82,7 @@ export function getDatabasePool(): Pool {
     connectionTimeoutMillis: 10_000,
     statement_timeout: 15_000,
     query_timeout: 20_000,
-    application_name: "saylani-donation-manager",
+    application_name: "donation-manager",
   });
 
   pool.on("error", (error) => {

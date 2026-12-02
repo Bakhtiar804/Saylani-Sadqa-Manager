@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Donation Management System & Analytics Platform | Saylani",
+  title: "Donation Manager",
   description: "Manage Sadqa boxes, coordinate collection teams, and understand donation performance across locations.",
 };
 

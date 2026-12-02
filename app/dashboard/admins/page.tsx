@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import DashboardSkeleton from "@/components/dashboard/dashboard-skeleton";
 
 export const metadata = {
-  title: "Team Accounts | Saylani Donation Manager",
+  title: "Team Accounts | Donation Manager",
   description: "Create and review role accounts.",
 };
 

@@ -2,7 +2,9 @@ import type { getAllRecords } from "@/lib/dashboard-data";
 import type { DataRecord } from "./dashboard-types";
 
 type DashboardData = Awaited<ReturnType<typeof getAllRecords>>;
-type LeaderboardData = Pick<DashboardData, "cities" | "partners" | "collections" | "donationBoxes">;
+type LeaderboardData = Pick<DashboardData, "cities" | "partners" | "collections" | "donationBoxes"> & {
+  publicLeaderboardDemo?: DashboardData["publicLeaderboardDemo"];
+};
 
 const collectionStatuses = ["Verified", "Pending Verification", "Flagged"] as const;
 const boxStatuses = ["Active", "Inactive", "Damaged", "Under Review"] as const;
@@ -87,10 +89,10 @@ export function getPartnerLeaderboardData(data: LeaderboardData) {
 
 export function getPublicPartnerLeaderboard(data: LeaderboardData) {
   const boxesById = new Map(data.donationBoxes.map(box => [String(box.box_id), box]));
-  // Preserve the partner recorded at collection time. Legacy entries without a
-  // partner can still be attributed through their registered box.
-  const published = data.collections.filter(row => row.collection_status === 'Verified');
-  return data.partners.map(partner => {
+  const published = data.collections.filter(row => row.collection_status === 'Verified'
+    && row.is_demo_record !== true
+    && boxesById.get(String(row.box_id))?.is_demo_record !== true);
+  const realRankings = data.partners.filter(partner => partner.is_demo_record !== true).map(partner => {
     const partnerId = String(partner.partner_id);
     const installedBoxes = data.donationBoxes.filter(box => String(box.partner_id ?? '') === partnerId).length;
     const verifiedFunds = published.reduce((sum, row) => {
@@ -98,6 +100,15 @@ export function getPublicPartnerLeaderboard(data: LeaderboardData) {
       return String(recordedPartner ?? '') === partnerId ? sum + Number(row.collection_amount_pkr || 0) : sum;
     }, 0);
     return { partnerId, partnerName: String(partner.partner_name), installedBoxes, verifiedFunds };
-  }).sort((a,b) => b.verifiedFunds-a.verifiedFunds || b.installedBoxes-a.installedBoxes || a.partnerName.localeCompare(b.partnerName))
+  });
+  const demoRankings = (data.publicLeaderboardDemo ?? []).map((row) => ({
+    partnerId: String(row.demo_id ?? ""),
+    partnerName: String(row.partner_name ?? ""),
+    installedBoxes: Number(row.donation_box_count || 0),
+    verifiedFunds: Number(row.verified_funds_pkr || 0),
+  }));
+  return [...realRankings, ...demoRankings]
+    .filter((partner) => partner.partnerName)
+    .sort((a,b) => b.verifiedFunds-a.verifiedFunds || b.installedBoxes-a.installedBoxes || a.partnerName.localeCompare(b.partnerName))
     .map((partner,index) => ({...partner,rank:index+1}));
 }

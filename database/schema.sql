@@ -226,7 +226,19 @@ CREATE TABLE IF NOT EXISTS partners (
   email VARCHAR(254) NOT NULL,
   partnership_status VARCHAR(40) NOT NULL,
   agreement_start DATE,
-  notes TEXT
+  notes TEXT,
+  is_demo_record BOOLEAN NOT NULL DEFAULT FALSE
+);
+ALTER TABLE partners ADD COLUMN IF NOT EXISTS is_demo_record BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS public_leaderboard_demo_metrics (
+  demo_id VARCHAR(40) PRIMARY KEY,
+  partner_name VARCHAR(160) NOT NULL,
+  city_name VARCHAR(100) NOT NULL,
+  verified_funds_pkr NUMERIC(14, 2) NOT NULL CHECK (verified_funds_pkr >= 0),
+  donation_box_count INTEGER NOT NULL CHECK (donation_box_count >= 0),
+  reporting_period VARCHAR(80) NOT NULL DEFAULT 'Illustrative sample',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE SEQUENCE IF NOT EXISTS rider_id_seq;
@@ -234,16 +246,8 @@ CREATE TABLE IF NOT EXISTS riders (
   rider_id VARCHAR(16) PRIMARY KEY DEFAULT ('RID-' || TO_CHAR(nextval('rider_id_seq'), 'FM000000')),
   team_id VARCHAR(40) NOT NULL UNIQUE REFERENCES team_members(team_id),
   employment_status VARCHAR(24) NOT NULL,
-  assigned_zone VARCHAR(80) NOT NULL DEFAULT 'Citywide',
-  officer_type VARCHAR(24) NOT NULL DEFAULT 'collection_officer'
-    CHECK (officer_type IN ('collection_officer', 'installation_officer'))
+  assigned_zone VARCHAR(80) NOT NULL DEFAULT 'Citywide'
 );
-ALTER TABLE riders ADD COLUMN IF NOT EXISTS officer_type VARCHAR(24) NOT NULL DEFAULT 'collection_officer';
-DO $$ BEGIN
-  ALTER TABLE riders ADD CONSTRAINT riders_officer_type_check
-    CHECK (officer_type IN ('collection_officer', 'installation_officer'));
-EXCEPTION WHEN duplicate_object THEN NULL;
-END $$;
 CREATE TABLE IF NOT EXISTS rider_area_assignments (
   rider_id VARCHAR(16) NOT NULL REFERENCES riders(rider_id) ON DELETE CASCADE,
   area_id VARCHAR(20) NOT NULL REFERENCES managed_areas(area_id),

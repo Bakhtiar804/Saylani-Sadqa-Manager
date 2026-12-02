@@ -5,7 +5,7 @@ import { findPakistanCityDemoLocation } from "@/lib/pakistan-city-demo-locations
 
 export type InquiryRouteArea = { area_id: string; area_name: string; city_name?: string };
 export type InquiryRouteBranch = { branch_id: string; branch_name: string };
-export type InquiryRouteRider = { rider_id: string; rider_name: string; officer_type: string };
+export type InquiryRouteRider = { rider_id: string; rider_name: string };
 export type InquiryRouteBox = {
   box_id: string;
   area_id: string;
@@ -123,7 +123,7 @@ export async function getInquiryRouteOptions(teamId: string, cityId: string, are
 
   const [ridersResult, boxesResult] = await Promise.all([
     pool.query<InquiryRouteRider>(`
-      SELECT DISTINCT rider.rider_id, account.full_name AS rider_name, rider.officer_type
+      SELECT DISTINCT rider.rider_id, account.full_name AS rider_name
       FROM team_members account
       JOIN roles role ON role.role_id = account.role_id AND role.role_key = 'rider'
       JOIN riders rider ON rider.team_id = account.team_id AND rider.employment_status = 'Active'
