@@ -6,6 +6,20 @@ function isWithinArea(pathname: string, area: string) {
 }
 
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const apiBaseUrl = process.env.API_BASE_URL?.trim();
+    if (!apiBaseUrl) return NextResponse.next();
+
+    const origin = request.headers.get("origin");
+    if (origin && origin !== request.nextUrl.origin) {
+      return Response.json({ error: "Origin is not allowed." }, { status: 403 });
+    }
+
+    const headers = new Headers(request.headers);
+    headers.set("origin", new URL(apiBaseUrl).origin);
+    return NextResponse.next({ request: { headers } });
+  }
+
   const session = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const user = verifyUserSession(session);
   if (!user) {
@@ -29,5 +43,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: ["/dashboard/:path*", "/api/:path*"],
 };

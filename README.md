@@ -53,7 +53,24 @@ npm --version
 
 7. Open [http://localhost:3000](http://localhost:3000).
 
-The database check is at [http://localhost:3000/api/health/database](http://localhost:3000/api/health/database). It should return `{"status":"connected"}`.
+The database check is at [http://localhost:3000/api/health/database](http://localhost:3000/api/health/database). It should return `{"status":"connected"}` when using this project's local API routes.
+
+To route the web app's `/api/*` requests through the shared API service, set
+`API_BASE_URL` in `.env.local` to the API origin. In Vercel, add the same
+variable to the web project's environment and redeploy. Requests keep the web
+host in the browser; this setting does not configure the separate Rider app.
+The API project's `WEB_ALLOWED_ORIGINS` must also include the exact web origin
+when the API is called directly from a browser. Calls through this web app's
+same-origin proxy validate the browser origin and forward the API origin.
+Keep `AUTH_SECRET` identical in the web and API deployments so signed sessions
+can be verified. Leave the API's `SESSION_COOKIE_DOMAIN` unset when the web and
+API use separate `vercel.app` domains.
+
+Check the API service's `/api/health/database` endpoint before using the web
+app: it must return `{"status":"connected"}`. At the time this configuration
+was added, the supplied service returned HTTP 503 with
+`{"status":"unavailable"}`, so database-backed web API calls will not work
+until that deployment's database connection is restored.
 
 ## Rider app integration
 
